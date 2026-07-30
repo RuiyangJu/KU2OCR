@@ -1,1 +1,1 @@
-# LSTA_KuOCR
+# LSTA KuOCR
