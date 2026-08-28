@@ -26,9 +26,9 @@ After removing unannotated negative samples from the original 6,151 document ima
 
 ### Test
 ```
-  yolo detect val model=runs/detect/yolo11l_fold0/weights/best.pt data=dataset/folds/fold0/data.yaml split=test name=yolo11l_fold0_test
-  yolo detect val model=runs/detect/yolo11l_fold1/weights/best.pt data=dataset/folds/fold1/data.yaml split=test name=yolo11l_fold1_test
-  yolo detect val model=runs/detect/yolo11l_fold2/weights/best.pt data=dataset/folds/fold2/data.yaml split=test name=yolo11l_fold2_test
-  yolo detect val model=runs/detect/yolo11l_fold3/weights/best.pt data=dataset/folds/fold3/data.yaml split=test name=yolo11l_fold3_test
-  yolo detect val model=runs/detect/yolo11l_fold4/weights/best.pt data=dataset/folds/fold4/data.yaml split=test name=yolo11l_fold4_test
+  python3 test.py --model runs/detect/yolo11l_fold0/weights/best.pt --data dataset/folds/fold0/data.yaml split=test name=yolo11l_fold0_test
+  python3 test.py --model runs/detect/yolo11l_fold1/weights/best.pt --data dataset/folds/fold1/data.yaml split=test name=yolo11l_fold1_test
+  python3 test.py --model runs/detect/yolo11l_fold2/weights/best.pt --data dataset/folds/fold2/data.yaml split=test name=yolo11l_fold2_test
+  python3 test.py --model runs/detect/yolo11l_fold3/weights/best.pt --data dataset/folds/fold3/data.yaml split=test name=yolo11l_fold3_test
+  python3 test.py --model runs/detect/yolo11l_fold4/weights/best.pt --data dataset/folds/fold4/data.yaml split=test name=yolo11l_fold4_test
 ```
