@@ -27,9 +27,9 @@ After removing unannotated negative samples from the original 6,151 document ima
 ### Test
 ```
   cd detection
-  python3 test.py --model runs/detect/yolov8l_fold0/weights/best.pt --data dataset/folds/fold0/data.yaml --split test --name yolov8l_fold0_test
-  python3 test.py --model runs/detect/yolov8l_fold1/weights/best.pt --data dataset/folds/fold1/data.yaml --split test --name yolov8l_fold1_test
-  python3 test.py --model runs/detect/yolov8l_fold2/weights/best.pt --data dataset/folds/fold2/data.yaml --split test --name yolov8l_fold2_test
-  python3 test.py --model runs/detect/yolov8l_fold3/weights/best.pt --data dataset/folds/fold3/data.yaml --split test --name yolov8l_fold3_test
-  python3 test.py --model runs/detect/yolov8l_fold4/weights/best.pt --data dataset/folds/fold4/data.yaml --split test --name yolov8l_fold4_test
+  python3 test.py --model runs/detect/yolov8l_fold0/weights/best.pt --data dataset/folds/fold0/data.yaml --name yolov8l_fold0_val
+  python3 test.py --model runs/detect/yolov8l_fold1/weights/best.pt --data dataset/folds/fold1/data.yaml --name yolov8l_fold1_val
+  python3 test.py --model runs/detect/yolov8l_fold2/weights/best.pt --data dataset/folds/fold2/data.yaml --name yolov8l_fold2_val
+  python3 test.py --model runs/detect/yolov8l_fold3/weights/best.pt --data dataset/folds/fold3/data.yaml --name yolov8l_fold3_val
+  python3 test.py --model runs/detect/yolov8l_fold4/weights/best.pt --data dataset/folds/fold4/data.yaml --name yolov8l_fold4_val
 ```
