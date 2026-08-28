@@ -33,3 +33,5 @@ After removing unannotated negative samples from the original 6,151 document ima
   python3 valid.py --model runs/detect/yolov8l_fold3/weights/best.pt --data dataset/folds/fold3/data.yaml --name yolov8l_fold3_val
   python3 valid.py --model runs/detect/yolov8l_fold4/weights/best.pt --data dataset/folds/fold4/data.yaml --name yolov8l_fold4_val
 ```
+
+### Experimental Results
