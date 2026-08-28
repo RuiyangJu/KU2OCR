@@ -35,12 +35,14 @@ After removing unannotated negative samples from the original 6,151 document ima
 ```
 
 ### Experimental Results
-
-| Model / Fold | Params | FLOPs | Precision (%) | Recall (%) | mAP50 (%) | mAP50-95 (%) |
+#### YOLOv8-L
+| Fold | Params | FLOPs | Precision (%) | Recall (%) | mAP50 (%) | mAP50-95 (%) |
 | :--: | :--: | :--: | :--: | :--: | :--: | :--: |
-| YOLOv8-L Fold 0 | 43.61M | 164.8G | 98.6 | 93.7 | 96.6 | 84.0 |
-| YOLOv8-L Fold 1 | 43.61M | 164.8G | 98.5 | 95.8 | 97.8 | 87.6 |
-| YOLOv8-L Fold 2 | 43.61M | 164.8G | 97.5 | 96.6 | 97.3 | 87.7 |
-| YOLOv8-L Fold 3 | 43.61M | 164.8G | 98.6 | 94.6 | 97.1 | 87.1 |
-| YOLOv8-L Fold 4 | 43.61M | 164.8G | 98.6 | 93.6 | 96.6 | 88.4 |
+| Fold 0 | 43.61M | 164.8G | 98.6 | 93.7 | 96.6 | 84.0 |
+| Fold 1 | 43.61M | 164.8G | 98.5 | 95.8 | 97.8 | 87.6 |
+| Fold 2 | 43.61M | 164.8G | 97.5 | 96.6 | 97.3 | 87.7 |
+| Fold 3 | 43.61M | 164.8G | 98.6 | 94.6 | 97.1 | 87.1 |
+| Fold 4 | 43.61M | 164.8G | 98.6 | 93.6 | 96.6 | 88.4 |
 | **Average** | **43.61M** | **164.8G** | **98.36** | **94.86** | **97.08** | **86.96** |
+
+#### YOLOv9-C
