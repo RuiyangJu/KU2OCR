@@ -74,3 +74,9 @@ After removing unannotated negative samples from the original 6,151 document ima
 | Fold 3 | 25.28M | 86.6G | 98.7 | 94.6 | 97.1 | 87.2 |
 | Fold 4 | 25.28M | 86.6G | 98.7 | 93.5 | 96.6 | 88.6 |
 | Average | 25.28M | 86.6G | 98.40 | 94.78 | 97.08 | 87.22 |
+
+#### YOLOv12-L
+| Fold | Params | FLOPs | Precision (%) | Recall (%) | mAP50 (%) | mAP50-95 (%) |
+| :--: | :--: | :--: | :--: | :--: | :--: | :--: |
+| Fold 0 | 26.39M | 82.1G | 98.5 | 93.7 | 96.6 | 84.7 |
+| Fold 1 | 26.39M | 82.1G | 98.3 | 95.5 | 97.7 | 87.7 |
