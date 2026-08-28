@@ -14,3 +14,12 @@ After removing unannotated negative samples from the original 6,151 document ima
 | fold2 | 4,327 | 35 | 1,082 | 9 |
 | fold3 | 4,337 | 35 | 1,072 | 9 |
 | fold4 | 4,309 | 36 | 1,100 | 8 |
+
+### Train
+```
+  python3 train.py --model ultralytics/cfg/models/v12/yolov12l.yaml --data dataset/folds/fold0/data.yaml --name yolov12l_fold0
+  python3 train.py --model ultralytics/cfg/models/v12/yolov12l.yaml --data dataset/folds/fold1/data.yaml --name yolov12l_fold1
+  python3 train.py --model ultralytics/cfg/models/v12/yolov12l.yaml --data dataset/folds/fold2/data.yaml --name yolov12l_fold2
+  python3 train.py --model ultralytics/cfg/models/v12/yolov12l.yaml --data dataset/folds/fold3/data.yaml --name yolov12l_fold3
+  python3 train.py --model ultralytics/cfg/models/v12/yolov12l.yaml --data dataset/folds/fold4/data.yaml --name yolov12l_fold4
+```
