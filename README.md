@@ -24,7 +24,7 @@ After removing unannotated negative samples from the original 6,151 document ima
   python3 train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold4/data.yaml --name yolov8l_fold4
 ```
 
-### Test
+### Validation
 ```
   cd detection
   python3 val.py --model runs/detect/yolov8l_fold0/weights/best.pt --data dataset/folds/fold0/data.yaml --name yolov8l_fold0_val
