@@ -43,6 +43,6 @@ After removing unannotated negative samples from the original 6,151 document ima
 | Fold 2 | 43.61M | 164.8G | 97.5 | 96.6 | 97.3 | 87.7 |
 | Fold 3 | 43.61M | 164.8G | 98.6 | 94.6 | 97.1 | 87.1 |
 | Fold 4 | 43.61M | 164.8G | 98.6 | 93.6 | 96.6 | 88.4 |
-| **Average** | **43.61M** | **164.8G** | **98.36** | **94.86** | **97.08** | **86.96** |
+| Average | 43.61M | 164.8G | 98.36 | 94.86 | 97.08 | 86.96 |
 
 #### YOLOv9-C
