@@ -5,7 +5,7 @@ from ultralytics import YOLO
 parser = argparse.ArgumentParser()
 parser.add_argument("--model", required=True)
 parser.add_argument("--data", required=True)
-parser.add_argument("--split", default="test")
+parser.add_argument("--split", default="val")
 parser.add_argument("--name")
 parser.add_argument("--project", default=str(Path(__file__).resolve().parent / "runs" / "detect"))
 args = parser.parse_args()
