@@ -80,3 +80,7 @@ After removing unannotated negative samples from the original 6,151 document ima
 | :--: | :--: | :--: | :--: | :--: | :--: | :--: |
 | Fold 0 | 26.39M | 82.1G | 98.5 | 93.7 | 96.6 | 84.7 |
 | Fold 1 | 26.39M | 82.1G | 98.3 | 95.5 | 97.7 | 87.7 |
+| Fold 2 | 26.39M | 82.1G |  |  |  |  |
+| Fold 3 | 26.39M | 82.1G |  |  |  |  |
+| Fold 4 | 26.39M | 82.1G |  |  |  |  |
+| Average | 26.39M | 82.1G |  |  |  |  |
