@@ -93,3 +93,11 @@ After removing unannotated negative samples from the original 6,151 document ima
 </details>
 
 ## ② Character Classification
+
+<details>
+<summary><b>Click to expand Character Detection details</b></summary>
+
+</details>
+
+
+
