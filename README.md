@@ -1,10 +1,10 @@
 # KU²OCR: Kyoto University × Kuzushiji OCR
 
-# ① Character Detection
+## ① Character Detection
 <details>
 <summary><b>Click to expand Character Detection details</b></summary>
   
-## Dataset
+### Dataset
 [CODH](https://codh.rois.ac.jp/char-shape) provides character-level annotations for character detection. 
 After removing unannotated negative samples from the original 6,151 document images, the dataset contains:
 * 44 Japanese historical books
@@ -13,7 +13,7 @@ After removing unannotated negative samples from the original 6,151 document ima
 
 The five-fold dataset (4.17 GB) for detection is available for download [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQCVqRt_5RsIQ4-e-p1SJBHtAQWQFBVyyCxahkeDEsOhZSk?e=C7jnSM).
 
-## Five-fold Train/Valid
+### Five-fold Train/Validation Split
 | Fold  | Train Pages | Train Books | Valid Pages | Valid Books |
 | :--: | :--: | :--: | :--: | :--: |
 | fold0 | 4,335 | 35 | 1,074 | 9 |
@@ -23,10 +23,10 @@ The five-fold dataset (4.17 GB) for detection is available for download [here](h
 | fold4 | 4,309 | 36 | 1,100 | 8 |
 
 
-## Experiments
+### Experiments
 We compared [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://github.com/wongkinyiu/yolov9), [YOLOv10](https://github.com/THU-MIG/yolov10), [YOLO11](https://github.com/ultralytics/yolo11), and [YOLO12](https://github.com/sunsmarterjie/yolov12) across the five-fold experiments. 
 
-### Train
+#### Training
 ```
   cd detection
 
@@ -37,7 +37,7 @@ We compared [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://gi
   python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold4/data.yaml --name yolov8l_fold4
 ```
 
-### Valid
+#### Validation
 ```
   cd detection
 
@@ -48,7 +48,7 @@ We compared [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://gi
   python valid.py --model runs/detect/yolov8l_fold4/weights/best.pt --data dataset/folds/fold4/data.yaml --name yolov8l_fold4_val
 ```
 
-### Batch Train / Valid
+#### Batch Training / Validation
 ```
   cd detection
 
@@ -57,7 +57,6 @@ We compared [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://gi
 
 ### Results
 Based on the results, **YOLO11-L** was selected for its favorable balance between accuracy and model complexity.
-
 #### YOLOv8-L
 | Fold | Params | FLOPs | Precision (%) | Recall (%) | mAP50 (%) | mAP50-95 (%) |
 | :--: | :--: | :--: | :--: | :--: | :--: | :--: |
