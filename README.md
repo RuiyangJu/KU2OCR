@@ -121,3 +121,5 @@ Based on the five-fold results, **YOLO11-L** was selected for its favorable bala
 | fold4 | 869,892 | 36 | 216,434 | 8 |
 
 ### Experimental Results
+#### Train
+##### CE
