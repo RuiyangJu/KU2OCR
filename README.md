@@ -96,10 +96,11 @@ Based on the five-fold results, **YOLO11-L** was selected for its favorable bala
 
 ## ② Character Classification
 
-<details>
-<summary><b>Click to expand Character Classification details</b></summary>
-
-</details>
+### CODH Dataset
+After removing unannotated negative samples from the original 6,151 document images, the dataset contains:
+* 44 Japanese historical books
+* 5,409 page images
+* 1,086,287 bounding-box annotations
 
 
 
