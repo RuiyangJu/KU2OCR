@@ -121,5 +121,8 @@ Based on the five-fold results, **YOLO11-L** was selected for its favorable bala
 | fold4 | 869,892 | 36 | 216,434 | 8 |
 
 ### Experimental Results
-#### Train
-##### CE
+#### Train (CE)
+```
+  cd classification
+  python train.py --dataset_root ./dataset --model resnet18 --fold 0 --epochs 100 --batch_size 128
+```
