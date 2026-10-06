@@ -15,13 +15,13 @@ After removing unannotated negative samples from the original 6,151 document ima
 ### Five-fold Train/Validation Split
 The five-fold dataset (4.17 GB) for detection is available for download [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQCVqRt_5RsIQ4-e-p1SJBHtAQWQFBVyyCxahkeDEsOhZSk?e=C7jnSM).
 
-| Fold  | Train Pages | Train Books | Valid Pages | Valid Books |
-| :--: | :--: | :--: | :--: | :--: |
-| fold0 | 4,335 | 35 | 1,074 | 9 |
-| fold1 | 4,328 | 35 | 1,081 | 9 |
-| fold2 | 4,327 | 35 | 1,082 | 9 |
-| fold3 | 4,337 | 35 | 1,072 | 9 |
-| fold4 | 4,309 | 36 | 1,100 | 8 |
+| Fold | Train Books | Train Pages | Train BBoxes | Valid Books | Valid Pages | Valid BBoxes |
+|:--:|--:|--:|--:|--:|--:|--:|
+| fold0 | 35 | 4,335 | — | 9 | 1,074 | — |
+| fold1 | 35 | 4,328 | — | 9 | 1,081 | — |
+| fold2 | 35 | 4,327 | — | 9 | 1,082 | — |
+| fold3 | 35 | 4,337 | — | 9 | 1,072 | — |
+| fold4 | 36 | 4,309 | — | 8 | 1,100 | — |
 
 
 ### Experiments
@@ -132,13 +132,13 @@ Based on the results, **YOLO11-L** was selected for its favorable balance betwee
 * 1,086,326 character images
 
 ### Five-fold Train/Validation Split
-| Fold | Train Characters | Train Books | Valid Characters | Valid Books |
-| :--: | :--: | :--: | :--: | :--: |
-| fold0 | 867,132 | 35 | 219,194 | 9 |
-| fold1 | 866,065 | 35 | 220,261 | 9 |
-| fold2 | 871,124 | 35 | 215,202 | 9 |
-| fold3 | 871,091 | 35 | 215,235 | 9 |
-| fold4 | 869,892 | 36 | 216,434 | 8 |
+| Fold | Train Books | Train Classes | Train Characters | Valid Books | Valid Classes | Valid Characters |
+|:--:|--:|--:|--:|--:|--:|--:|
+| fold0 | 35 | — | 867,132 | 9 | — | 219,194 |
+| fold1 | 35 | — | 866,065 | 9 | — | 220,261 |
+| fold2 | 35 | — | 871,124 | 9 | — | 215,202 |
+| fold3 | 35 | — | 871,091 | 9 | — | 215,235 |
+| fold4 | 36 | — | 869,892 | 8 | — | 216,434 |
 
 The five-fold dataset for classification is available for download [here]().
 
