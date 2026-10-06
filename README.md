@@ -72,7 +72,7 @@ Based on the five-fold results, **YOLO11-L** was selected for its favorable bala
 | Fold 4 | 25.72M | 126.3G | 98.5 | 93.4 | 96.6 | 88.7 |
 | Average | 25.72M | 126.3G | 98.40 | 94.76 | 97.08 | 87.18 |
 
-#### YOLO11-L
+#### [YOLO11-L](https://github.com/ultralytics/yolo11)
 | Fold | Params | FLOPs | Precision (%) | Recall (%) | mAP50 (%) | mAP50-95 (%) |
 | :--: | :--: | :--: | :--: | :--: | :--: | :--: |
 | Fold 0 | 25.28M | 86.6G | 98.4 | 93.6 | 96.5 | 84.6 |
