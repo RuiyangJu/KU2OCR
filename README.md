@@ -52,9 +52,10 @@ The five-fold dataset (4.17 GB) for detection is available for download [here](h
 ```
 
 ### Experimental Results
-Based on the five-fold results, **YOLO11-L** was selected for its favorable balance between accuracy and model complexity.
+We compared [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://github.com/wongkinyiu/yolov9), [YOLOv10](https://github.com/THU-MIG/yolov10), [YOLO11](https://github.com/ultralytics/yolo11), and [YOLO12](https://github.com/sunsmarterjie/yolov12) across the five-fold experiments. 
+Based on the results, **YOLO11-L** was selected for its favorable balance between accuracy and model complexity.
 
-#### [YOLOv8-L](https://github.com/ultralytics/yolov8)
+#### YOLOv8-L
 | Fold | Params | FLOPs | Precision (%) | Recall (%) | mAP50 (%) | mAP50-95 (%) |
 | :--: | :--: | :--: | :--: | :--: | :--: | :--: |
 | Fold 0 | 43.61M | 164.8G | 98.6 | 93.7 | 96.6 | 84.0 |
@@ -64,7 +65,7 @@ Based on the five-fold results, **YOLO11-L** was selected for its favorable bala
 | Fold 4 | 43.61M | 164.8G | 98.6 | 93.6 | 96.6 | 88.4 |
 | Average | 43.61M | 164.8G | 98.36 | 94.86 | 97.08 | 86.96 |
 
-#### [YOLOv9-C](https://github.com/wongkinyiu/yolov9)
+#### YOLOv9-C
 | Fold | Params | FLOPs | Precision (%) | Recall (%) | mAP50 (%) | mAP50-95 (%) |
 | :--: | :--: | :--: | :--: | :--: | :--: | :--: |
 | Fold 0 | 25.32M | 102.3G | 98.6 | 93.7 | 96.6 | 84.1 |
@@ -74,7 +75,7 @@ Based on the five-fold results, **YOLO11-L** was selected for its favorable bala
 | Fold 4 | 25.32M | 102.3G | 98.6 | 93.5 | 96.6 | 88.3 |
 | Average | 25.32M | 102.3G | 98.38 | 94.82 | 97.02 | 86.90 |
 
-#### [YOLOv10-L](https://github.com/THU-MIG/yolov10)
+#### YOLOv10-L
 | Fold | Params | FLOPs | Precision (%) | Recall (%) | mAP50 (%) | mAP50-95 (%) |
 | :--: | :--: | :--: | :--: | :--: | :--: | :--: |
 | Fold 0 | 25.72M | 126.3G | 98.6 | 93.7 | 96.6 | 84.5 |
@@ -84,7 +85,7 @@ Based on the five-fold results, **YOLO11-L** was selected for its favorable bala
 | Fold 4 | 25.72M | 126.3G | 98.5 | 93.4 | 96.6 | 88.7 |
 | Average | 25.72M | 126.3G | 98.40 | 94.76 | 97.08 | 87.18 |
 
-#### [YOLO11-L](https://github.com/ultralytics/yolo11)
+#### YOLO11-L
 | Fold | Params | FLOPs | Precision (%) | Recall (%) | mAP50 (%) | mAP50-95 (%) |
 | :--: | :--: | :--: | :--: | :--: | :--: | :--: |
 | Fold 0 | 25.28M | 86.6G | 98.4 | 93.6 | 96.5 | 84.6 |
@@ -94,7 +95,7 @@ Based on the five-fold results, **YOLO11-L** was selected for its favorable bala
 | Fold 4 | 25.28M | 86.6G | 98.7 | 93.5 | 96.6 | 88.6 |
 | Average | 25.28M | 86.6G | 98.40 | 94.78 | 97.08 | 87.22 |
 
-#### [YOLOv12-L](https://github.com/sunsmarterjie/yolov12)
+#### YOLOv12-L
 | Fold | Params | FLOPs | Precision (%) | Recall (%) | mAP50 (%) | mAP50-95 (%) |
 | :--: | :--: | :--: | :--: | :--: | :--: | :--: |
 | Fold 0 | 26.39M | 82.1G | 98.5 | 93.7 | 96.6 | 84.7 |
