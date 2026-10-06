@@ -15,8 +15,6 @@ from PIL import Image
 from tqdm import tqdm
 from torchvision import transforms
 from torchvision.models import (
-    resnet18,
-    ResNet18_Weights,
     mobilenet_v3_large,
     MobileNet_V3_Large_Weights,
     efficientnet_b0,
@@ -111,7 +109,7 @@ class SquarePad:
             padding=(pad_left, pad_top, pad_right, pad_bottom),
             fill=self.fill,
         )
-def build_transforms(image_size=128, square_pad=True):
+def build_transforms(image_size=64, square_pad=True):
     imagenet_mean = [0.485, 0.456, 0.406]
     imagenet_std = [0.229, 0.224, 0.225]
     padding = [SquarePad()] if square_pad else []
@@ -141,19 +139,7 @@ def build_transforms(image_size=128, square_pad=True):
     ])
     return train_transform, valid_transform
 def build_model(model_name, num_classes, pretrained=True):
-    if model_name == "resnet18":
-        weights = (
-            ResNet18_Weights.DEFAULT
-            if pretrained
-            else None
-        )
-        model = resnet18(weights=weights)
-        in_features = model.fc.in_features
-        model.fc = nn.Linear(
-            in_features,
-            num_classes,
-        )
-    elif model_name == "mobilenet_v3_large":
+    if model_name == "mobilenet_v3_large":
         weights = (
             MobileNet_V3_Large_Weights.DEFAULT
             if pretrained
@@ -356,7 +342,6 @@ def main():
         type=str,
         required=True,
         choices=[
-            "resnet18",
             "mobilenet_v3_large",
             "efficientnet_b0",
         ],
@@ -386,7 +371,7 @@ def main():
     parser.add_argument(
         "--num_workers",
         type=int,
-        default=8,
+        default=16,
     )
     parser.add_argument(
         "--lr",
@@ -401,7 +386,7 @@ def main():
     parser.add_argument(
         "--image_size",
         type=int,
-        default=128,
+        default=64,
     )
     parser.add_argument(
         "--output_dir",
