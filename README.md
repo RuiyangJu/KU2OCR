@@ -25,6 +25,7 @@ The five-fold dataset (4.17 GB) for detection is available for download [here](h
 ### Train
 ```
   cd detection
+
   python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold0/data.yaml --name yolov8l_fold0
   python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold1/data.yaml --name yolov8l_fold1
   python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold2/data.yaml --name yolov8l_fold2
@@ -35,6 +36,7 @@ The five-fold dataset (4.17 GB) for detection is available for download [here](h
 ### Valid
 ```
   cd detection
+
   python valid.py --model runs/detect/yolov8l_fold0/weights/best.pt --data dataset/folds/fold0/data.yaml --name yolov8l_fold0_val
   python valid.py --model runs/detect/yolov8l_fold1/weights/best.pt --data dataset/folds/fold1/data.yaml --name yolov8l_fold1_val
   python valid.py --model runs/detect/yolov8l_fold2/weights/best.pt --data dataset/folds/fold2/data.yaml --name yolov8l_fold2_val
@@ -45,6 +47,7 @@ The five-fold dataset (4.17 GB) for detection is available for download [here](h
 ### Batch Train / Valid
 ```
   cd detection
+
   bash train_fivefold.sh
 ```
 
@@ -124,5 +127,8 @@ Based on the five-fold results, **YOLO11-L** was selected for its favorable bala
 #### Train (Cross-Entropy)
 ```
   cd classification
+
   python train.py --dataset_root ./dataset --model resnet18 --fold 0 --epochs 100 --batch_size 128
+  python train.py --dataset_root ./dataset --model mobilenet_v3_large --fold 0 --epochs 100 --batch_size 128
+  python train.py --dataset_root ./dataset --model efficientnet_b0 --fold 0 --epochs 100 --batch_size 128
 ```
