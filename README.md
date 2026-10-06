@@ -129,7 +129,7 @@ Based on the results, **YOLO11-L** was selected for its favorable balance betwee
 The five-fold dataset for classification is available for download [here]().
 
 ### Experiments
-We compared ResNet, MobileNetV3, and EfficientNet using Cross-Entropy (CE), Knowledge Distillation (KD), DIST, and DIST+ across five-fold experiments.
+We compared [ResNet](https://docs.pytorch.org/vision/0.27/models/resnet.html), [MobileNetV3](https://docs.pytorch.org/vision/0.27/models/mobilenetv3.html), and [EfficientNet](https://docs.pytorch.org/vision/0.27/models/efficientnet.html) using Cross-Entropy (CE), Knowledge Distillation (KD), DIST, and DIST+ across five-fold experiments.
 
 #### Train (Cross-Entropy)
 ```
