@@ -138,5 +138,5 @@ Based on the results, **YOLO11-L** was selected for its favorable balance betwee
 ```
   cd classification
 
-  bash
+  bash train_ce_fivefold.sh
 ```
