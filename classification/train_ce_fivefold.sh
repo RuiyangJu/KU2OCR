@@ -13,8 +13,8 @@ PYTHON_BIN="${PYTHON_BIN:-python}"
 DATASET_ROOT="${DATASET_ROOT:-${SCRIPT_DIR}/dataset}"
 OUTPUT_DIR="${OUTPUT_DIR:-${SCRIPT_DIR}/outputs/ce_fivefold}"
 
-EPOCHS="${EPOCHS:-100}"
-BATCH_SIZE="${BATCH_SIZE:-256}"
+EPOCHS="${EPOCHS:-200}"
+BATCH_SIZE="${BATCH_SIZE:-512}"
 NUM_WORKERS="${NUM_WORKERS:-8}"
 LR="${LR:-1e-3}"
 WEIGHT_DECAY="${WEIGHT_DECAY:-1e-4}"
@@ -22,6 +22,9 @@ IMAGE_SIZE="${IMAGE_SIZE:-128}"
 SEED="${SEED:-42}"
 DEVICE="${DEVICE:-cuda}"
 DRY_RUN="${DRY_RUN:-0}"
+EARLY_STOP_PATIENCE="${EARLY_STOP_PATIENCE:-30}"
+EARLY_STOP_MIN_DELTA="${EARLY_STOP_MIN_DELTA:-0.01}"
+EARLY_STOP_MIN_EPOCHS="${EARLY_STOP_MIN_EPOCHS:-50}"
 
 MODELS=(resnet18 mobilenet_v3_large efficientnet_b0)
 FOLDS=(0 1 2 3 4)
@@ -85,6 +88,9 @@ for model in "${MODELS[@]}"; do
       --num_workers "${NUM_WORKERS}" --image_size "${IMAGE_SIZE}"
       --lr "${LR}" --weight_decay "${WEIGHT_DECAY}"
       --seed "${SEED}" --device "${DEVICE}"
+      --early_stop_patience "${EARLY_STOP_PATIENCE}"
+      --early_stop_min_delta "${EARLY_STOP_MIN_DELTA}"
+      --early_stop_min_epochs "${EARLY_STOP_MIN_EPOCHS}"
       --output_dir "${OUTPUT_DIR}"
       "$@"
     )
