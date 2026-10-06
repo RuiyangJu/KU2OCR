@@ -42,7 +42,7 @@ After removing unannotated negative samples from the original 6,151 document ima
 ### Experimental Results
 Based on the five-fold results, **YOLO11-L** was selected for its favorable balance between accuracy and model complexity.
 
-#### YOLOv8-L
+#### [YOLOv8-L](https://docs.ultralytics.com/models/yolov8)
 | Fold | Params | FLOPs | Precision (%) | Recall (%) | mAP50 (%) | mAP50-95 (%) |
 | :--: | :--: | :--: | :--: | :--: | :--: | :--: |
 | Fold 0 | 43.61M | 164.8G | 98.6 | 93.7 | 96.6 | 84.0 |
