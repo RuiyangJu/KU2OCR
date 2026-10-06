@@ -110,7 +110,11 @@ Based on the results, **YOLO11-L** was selected for its favorable balance betwee
 </details>
 
 ## ② Character Cropping
+<details>
+<summary><b>Click to expand Character Detection details</b></summary>
 
+</details>
+  
 ## ③ Character Classification
 
 ### Dataset:
