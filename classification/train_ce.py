@@ -3,6 +3,7 @@ import csv
 import argparse
 import json
 import random
+import math
 from collections import Counter
 from pathlib import Path
 import numpy as np
@@ -25,6 +26,30 @@ def seed_worker(worker_id):
     worker_seed = torch.initial_seed() % (2 ** 32)
     random.seed(worker_seed)
     np.random.seed(worker_seed)
+
+
+class EarlyStopping:
+    """Monitor valid Top-1 in percentage points; patience=0 disables stop."""
+
+    def __init__(self, patience=30, min_delta=0.01, min_epochs=50):
+        if patience < 0 or min_epochs < 0 or not math.isfinite(min_delta) or min_delta < 0:
+            raise ValueError("Early stopping parameters must be finite and nonnegative")
+        self.patience = patience
+        self.min_delta = min_delta
+        self.min_epochs = min_epochs
+        self.best_score = -math.inf
+        self.bad_epochs = 0
+
+    def update(self, score, epoch):
+        if not math.isfinite(score):
+            raise ValueError("Validation Top-1 is not finite")
+        # Small gains can accumulate beyond min_delta relative to this anchor.
+        if score > self.best_score + self.min_delta:
+            self.best_score = score
+            self.bad_epochs = 0
+        else:
+            self.bad_epochs += 1
+        return self.patience > 0 and epoch >= self.min_epochs and self.bad_epochs >= self.patience
 
 
 class KuzushijiDataset(Dataset):
@@ -356,12 +381,12 @@ def main():
     parser.add_argument(
         "--epochs",
         type=int,
-        default=100,
+        default=200,
     )
     parser.add_argument(
         "--batch_size",
         type=int,
-        default=256,
+        default=512,
     )
     parser.add_argument(
         "--num_workers",
@@ -400,6 +425,12 @@ def main():
     parser.add_argument("--log_interval", type=int, default=100)
     parser.add_argument("--weights_cache", default=str(Path(__file__).absolute().parent / "torch_cache"),
                         help="Local Torch Hub cache directory for pretrained weights.")
+    parser.add_argument("--early_stop_patience", type=int, default=30,
+                        help="Epochs without significant valid Top-1 improvement; 0 disables early stopping.")
+    parser.add_argument("--early_stop_min_delta", type=float, default=0.01,
+                        help="Significant valid Top-1 gain in percentage points (0.01 = 80.00%% to above 80.01%%).")
+    parser.add_argument("--early_stop_min_epochs", type=int, default=50,
+                        help="Minimum completed epochs before early stopping is allowed; 0 allows immediate stopping.")
     args = parser.parse_args()
     for key in ("epochs", "batch_size", "image_size"):
         if getattr(args, key) <= 0:
@@ -410,6 +441,10 @@ def main():
         if getattr(args, key) is not None and getattr(args, key) <= 0:
             parser.error(f"--{key} must be positive")
     classes_path = Path(args.dataset_root) / "classes.json"
+    if args.early_stop_patience < 0 or args.early_stop_min_epochs < 0:
+        parser.error("Early stopping patience/min_epochs must be nonnegative")
+    if not math.isfinite(args.early_stop_min_delta) or args.early_stop_min_delta < 0:
+        parser.error("Early stopping min_delta must be finite and nonnegative")
     with classes_path.open(encoding="utf-8") as handle:
         classes = json.load(handle)
     if not classes or any(type(value) is not int for value in classes.values()) or sorted(classes.values()) != list(range(len(classes))):
@@ -565,8 +600,19 @@ def main():
             "valid_loss",
             "valid_top1",
             "valid_top5",
+            "early_stop_bad_epochs",
         ])
     best_top1 = -1.0
+    best_epoch = 0
+    stopped_early = False
+    early_stop = EarlyStopping(args.early_stop_patience, args.early_stop_min_delta,
+                               args.early_stop_min_epochs)
+    if early_stop.patience:
+        print(f"Early stopping: valid Top-1, patience={early_stop.patience}, "
+              f"min_delta={early_stop.min_delta} percentage points, "
+              f"min_epochs={early_stop.min_epochs}", flush=True)
+    else:
+        print("Early stopping: disabled", flush=True)
     for epoch in range(
         1,
         args.epochs + 1,
@@ -596,6 +642,7 @@ def main():
             optimizer
             .param_groups[0]["lr"]
         )
+        should_stop = early_stop.update(valid_top1, epoch)
         print(
             f"[{epoch:03d}/{args.epochs}] "
             f"LR={current_lr:.6f} | "
@@ -621,9 +668,11 @@ def main():
                 valid_loss,
                 valid_top1,
                 valid_top5,
+                early_stop.bad_epochs,
             ])
         if valid_top1 > best_top1:
             best_top1 = valid_top1
+            best_epoch = epoch
             checkpoint = {
                 "epoch": epoch,
                 "model_name": args.model,
@@ -652,12 +701,29 @@ def main():
                 f"Top-1 = {best_top1:.2f}%"
             )
         scheduler.step()
+        if early_stop.patience:
+            print(f"Early stop counter: {early_stop.bad_epochs}/{early_stop.patience} "
+                  f"(significant best Top-1={early_stop.best_score:.4f}%)", flush=True)
+        if should_stop:
+            stopped_early = True
+            print(f"Early stopping at epoch {epoch}: no significant valid Top-1 gain "
+                  f"for {early_stop.bad_epochs} epochs. Best checkpoint is from epoch {best_epoch}.",
+                  flush=True)
+            break
+    with open(os.path.join(output_dir, "training_summary.json"), "w", encoding="utf-8") as handle:
+        json.dump({"epochs_completed": epoch, "max_epochs": args.epochs,
+                   "stopped_early": stopped_early,
+                   "stop_reason": "early_stopping" if stopped_early else "max_epochs",
+                   "best_epoch": best_epoch, "best_valid_top1": best_top1,
+                   "early_stop_patience": early_stop.patience,
+                   "early_stop_min_delta": early_stop.min_delta,
+                   "early_stop_min_epochs": early_stop.min_epochs}, handle, indent=2)
     print(
         f"\nTraining finished."
     )
     print(
         f"Best validation Top-1: "
-        f"{best_top1:.2f}%"
+        f"{best_top1:.2f}% (epoch {best_epoch})"
     )
 if __name__ == "__main__":
     main()
