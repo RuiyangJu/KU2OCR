@@ -113,7 +113,7 @@ Based on the five-fold results, **YOLO11-L** was selected for its favorable bala
 
 ### Five-fold Train/Valid
 | Fold | Train Characters | Train Books | Valid Characters | Valid Books |
-| :--: | --: | :--: | --: | :--: |
+| :--: | :--: | :--: | :--: | :--: |
 | fold0 | 867,132 | 35 | 219,194 | 9 |
 | fold1 | 866,065 | 35 | 220,261 | 9 |
 | fold2 | 871,124 | 35 | 215,202 | 9 |
