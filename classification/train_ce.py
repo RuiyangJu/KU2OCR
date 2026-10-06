@@ -20,6 +20,7 @@ from torchvision.models import (
     efficientnet_b0,
     EfficientNet_B0_Weights,
 )
+from packed_dataset import PackedKuzushijiDataset, load_manifest, stage_local_cache
 
 
 def seed_worker(worker_id):
@@ -109,13 +110,13 @@ class SquarePad:
             padding=(pad_left, pad_top, pad_right, pad_bottom),
             fill=self.fill,
         )
-def build_transforms(image_size=64, square_pad=True):
+def build_transforms(image_size=64, square_pad=True, preprocessed=False):
     imagenet_mean = [0.485, 0.456, 0.406]
     imagenet_std = [0.229, 0.224, 0.225]
-    padding = [SquarePad()] if square_pad else []
+    spatial = ([] if preprocessed else
+               ([SquarePad()] if square_pad else []) + [transforms.Resize((image_size, image_size))])
     train_transform = transforms.Compose([
-        *padding,
-        transforms.Resize((image_size, image_size)),
+        *spatial,
         transforms.RandomAffine(
             degrees=5,
             translate=(0.05, 0.05),
@@ -129,8 +130,7 @@ def build_transforms(image_size=64, square_pad=True):
         ),
     ])
     valid_transform = transforms.Compose([
-        *padding,
-        transforms.Resize((image_size, image_size)),
+        *spatial,
         transforms.ToTensor(),
         transforms.Normalize(
             mean=imagenet_mean,
@@ -366,7 +366,7 @@ def main():
     parser.add_argument(
         "--batch_size",
         type=int,
-        default=1024,
+        default=512,
     )
     parser.add_argument(
         "--num_workers",
@@ -406,6 +406,16 @@ def main():
                         help="Print training batch logs every N batches when --no_progress is used; 0 disables them.")
     parser.add_argument("--no_progress", action="store_true",
                         help="Disable training/validation progress bars (useful for plain text logs).")
+    parser.add_argument("--data_backend", choices=["auto", "images", "packed"], default="auto",
+                        help="Use packed RGB shards when available; images reads the original character files.")
+    parser.add_argument("--packed_root", help="Packed cache directory; defaults to dataset_root/packed_<image_size>.")
+    parser.add_argument("--cache_dir", default="/dev/shm/ku2_ocr_cache",
+                        help="Local disk or RAM-backed directory for shared RGB shards; defaults to /dev/shm/ku2_ocr_cache (copied once per host, recreated after reboot).")
+    parser.add_argument("--no_local_cache", action="store_true",
+                        help="Read packed shards directly, without copying them to a local disk.")
+    parser.add_argument("--no_cudnn_benchmark", action="store_false", dest="cudnn_benchmark",
+                        help="Disable cuDNN convolution autotuning (enabled by default on CUDA).")
+    parser.set_defaults(cudnn_benchmark=True)
     parser.add_argument("--weights_cache", default=str(Path(__file__).absolute().parent / "torch_cache"),
                         help="Local Torch Hub cache directory for pretrained weights.")
     parser.add_argument("--early_stop_patience", type=int, default=0,
@@ -447,6 +457,8 @@ def main():
     torch.manual_seed(args.seed)
     if device.type == "cuda":
         torch.cuda.manual_seed_all(args.seed)
+        torch.backends.cudnn.benchmark = args.cudnn_benchmark
+        print(f"cuDNN benchmark: {'enabled' if args.cudnn_benchmark else 'disabled'}", flush=True)
     run_name = f"{args.model}_fold{args.fold}_ce"
     output_dir = os.path.join(args.output_dir, run_name)
     if os.path.exists(os.path.join(output_dir, "log.csv")):
@@ -461,24 +473,30 @@ def main():
         "splits",
         f"fold{args.fold}_valid.csv",
     )
+    packed_name = f"packed_{args.image_size}" + ("_stretch" if args.stretch else "")
+    packed_root = Path(args.packed_root or Path(args.dataset_root) / packed_name)
+    use_packed = (args.data_backend == "packed" or
+                  args.data_backend == "auto" and (packed_root / "manifest.json").is_file())
     train_transform, valid_transform = (
         build_transforms(
             image_size=args.image_size,
             square_pad=not args.stretch,
+            preprocessed=use_packed,
         )
     )
-    train_dataset = KuzushijiDataset(
-        csv_path=train_csv,
-        dataset_root=args.dataset_root,
-        transform=train_transform,
-        classes=classes,
-    )
-    valid_dataset = KuzushijiDataset(
-        csv_path=valid_csv,
-        dataset_root=args.dataset_root,
-        transform=valid_transform,
-        classes=classes,
-    )
+    if use_packed:
+        manifest = load_manifest(packed_root, args.dataset_root, args.image_size, not args.stretch)
+        if manifest["num_classes"] != args.num_classes:
+            raise ValueError("Packed cache class mapping disagrees with classes.json")
+        local_root = (packed_root if args.no_local_cache else
+                      stage_local_cache(packed_root, manifest, args.cache_dir, not args.no_progress))
+        print(f"Data backend: packed RGB shards at {local_root}", flush=True)
+        train_dataset = PackedKuzushijiDataset(local_root, manifest, args.fold, "train", train_transform)
+        valid_dataset = PackedKuzushijiDataset(local_root, manifest, args.fold, "valid", valid_transform)
+    else:
+        print("Data backend: individual character images", flush=True)
+        train_dataset = KuzushijiDataset(train_csv, args.dataset_root, train_transform, classes)
+        valid_dataset = KuzushijiDataset(valid_csv, args.dataset_root, valid_transform, classes)
     if train_dataset.books & valid_dataset.books:
         raise ValueError("Book leakage between train and valid CSVs")
     with (Path(args.dataset_root) / "book_splits.json").open(encoding="utf-8") as handle:
@@ -563,7 +581,10 @@ def main():
     )
     with open(os.path.join(output_dir, "config.json"), "w", encoding="utf-8") as handle:
         json.dump({**vars(args), "classes": classes, "torch_version": torch.__version__,
-                   "device_used": str(device)}, handle, ensure_ascii=False, indent=2)
+                   "device_used": str(device), "data_backend_used": "packed" if use_packed else "images",
+                   "packed_build_id": manifest["build_id"] if use_packed else None,
+                   "cudnn_benchmark_used": device.type == "cuda" and args.cudnn_benchmark},
+                  handle, ensure_ascii=False, indent=2)
     log_path = os.path.join(
         output_dir,
         "log.csv",
