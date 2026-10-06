@@ -1,7 +1,6 @@
 # KU²OCR: Kyoto University × Kuzushiji OCR
 
 ## ① Character Detection
-
 <details>
 <summary><b>Click to expand Character Detection details</b></summary>
   
@@ -97,7 +96,7 @@ Based on the five-fold results, **YOLO11-L** was selected for its favorable bala
 
 ## ② Character Classification
 
-### Dataset: [CODH](https://codh.rois.ac.jp/char-shape)
+### Dataset:
 [CODH](https://codh.rois.ac.jp/char-shape) provides pre-cropped character images for the character classification task, the dataset contains:
 * 44 Japanese historical books
 * 4,328 Unicode character classes
