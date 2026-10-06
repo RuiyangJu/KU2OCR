@@ -82,7 +82,7 @@ Based on the five-fold results, **YOLO11-L** was selected for its favorable bala
 | Fold 4 | 25.28M | 86.6G | 98.7 | 93.5 | 96.6 | 88.6 |
 | Average | 25.28M | 86.6G | 98.40 | 94.78 | 97.08 | 87.22 |
 
-#### YOLOv12-L
+#### [YOLOv12-L](https://github.com/sunsmarterjie/yolov12)
 | Fold | Params | FLOPs | Precision (%) | Recall (%) | mAP50 (%) | mAP50-95 (%) |
 | :--: | :--: | :--: | :--: | :--: | :--: | :--: |
 | Fold 0 | 26.39M | 82.1G | 98.5 | 93.7 | 96.6 | 84.7 |
