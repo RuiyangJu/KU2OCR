@@ -5,7 +5,7 @@
 <details>
 <summary><b>Click to expand Character Detection details</b></summary>
   
-### CODH Dataset
+### Dataset: [CODH](https://codh.rois.ac.jp/char-shape)
 After removing unannotated negative samples from the original 6,151 document images, the dataset contains:
 * 44 Japanese historical books
 * 5,409 page images
@@ -96,11 +96,11 @@ Based on the five-fold results, **YOLO11-L** was selected for its favorable bala
 
 ## ② Character Classification
 
-### CODH Dataset
-After removing unannotated negative samples from the original 6,151 document images, the dataset contains:
+### Dataset: [CODH](https://codh.rois.ac.jp/char-shape)
+CODH provides pre-cropped character images for the character classification task, the dataset contains:
 * 44 Japanese historical books
-* 5,409 page images
-* 1,086,287 bounding-box annotations
+* 4,328 Unicode character classes
+* 1,086,326 character images
 
 
 
