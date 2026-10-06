@@ -2,7 +2,9 @@
 
 ## ① Character Detection
 
-<div style="overflow-y: auto;">
+<hr style="margin-top: 20px; margin-bottom: 20px;">
+
+<div style="max-height: 500px; overflow-y: auto; padding-right: 12px;" markdown="1">
   
 ### CODH Dataset
 After removing unannotated negative samples from the original 6,151 document images, the dataset contains:
