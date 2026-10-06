@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sequential CE training: 3 models x 5 folds = 15 runs.
+# Sequential CE training: 2 models x 5 folds = 10 runs.
 # Activate your training environment first, then: bash train_ce_fivefold.sh
 # Preview commands: DRY_RUN=1 bash train_ce_fivefold.sh
 # Override settings: LR=3e-4 EPOCHS=50 bash train_ce_fivefold.sh
@@ -15,10 +15,10 @@ OUTPUT_DIR="${OUTPUT_DIR:-${SCRIPT_DIR}/outputs/ce_fivefold}"
 
 EPOCHS="${EPOCHS:-100}"
 BATCH_SIZE="${BATCH_SIZE:-1024}"
-NUM_WORKERS="${NUM_WORKERS:-8}"
+NUM_WORKERS="${NUM_WORKERS:-16}"
 LR="${LR:-1e-3}"
 WEIGHT_DECAY="${WEIGHT_DECAY:-1e-4}"
-IMAGE_SIZE="${IMAGE_SIZE:-128}"
+IMAGE_SIZE="${IMAGE_SIZE:-64}"
 SEED="${SEED:-42}"
 DEVICE="${DEVICE:-cuda}"
 DRY_RUN="${DRY_RUN:-0}"
@@ -26,7 +26,7 @@ EARLY_STOP_PATIENCE="${EARLY_STOP_PATIENCE:-0}"
 EARLY_STOP_MIN_DELTA="${EARLY_STOP_MIN_DELTA:-0.01}"
 EARLY_STOP_MIN_EPOCHS="${EARLY_STOP_MIN_EPOCHS:-50}"
 
-MODELS=(resnet18 mobilenet_v3_large efficientnet_b0)
+MODELS=(mobilenet_v3_large efficientnet_b0)
 FOLDS=(0 1 2 3 4)
 
 if [[ "${DRY_RUN}" != "0" && "${DRY_RUN}" != "1" ]]; then
@@ -38,7 +38,7 @@ if ! command -v "${PYTHON_BIN}" >/dev/null 2>&1; then
   exit 1
 fi
 
-# These arguments belong to the loop; overriding them would change the 15 runs.
+# These arguments belong to the loop; overriding them would change the 10 runs.
 for argument in "$@"; do
   case "${argument}" in
     --model|--model=*|--fold|--fold=*|--dataset_root|--dataset_root=*|--output_dir|--output_dir=*)
