@@ -12,7 +12,7 @@ After removing unannotated negative samples from the original 6,151 document ima
 * 1,086,287 bounding-box annotations
 
 ### Five-fold Train/Valid
-| Fold  | Train | Train Books | Valid | Valid Books |
+| Fold  | Train Pages | Train Books | Valid Pages | Valid Books |
 | :--: | :--: | :--: | :--: | :--: |
 | fold0 | 4,335 | 35 | 1,074 | 9 |
 | fold1 | 4,328 | 35 | 1,081 | 9 |
