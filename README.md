@@ -25,21 +25,21 @@ The five-fold dataset (4.17 GB) for detection is available for download [here](h
 ### Train
 ```
   cd detection
-  python3 train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold0/data.yaml --name yolov8l_fold0
-  python3 train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold1/data.yaml --name yolov8l_fold1
-  python3 train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold2/data.yaml --name yolov8l_fold2
-  python3 train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold3/data.yaml --name yolov8l_fold3
-  python3 train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold4/data.yaml --name yolov8l_fold4
+  python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold0/data.yaml --name yolov8l_fold0
+  python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold1/data.yaml --name yolov8l_fold1
+  python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold2/data.yaml --name yolov8l_fold2
+  python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold3/data.yaml --name yolov8l_fold3
+  python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold4/data.yaml --name yolov8l_fold4
 ```
 
 ### Valid
 ```
   cd detection
-  python3 valid.py --model runs/detect/yolov8l_fold0/weights/best.pt --data dataset/folds/fold0/data.yaml --name yolov8l_fold0_val
-  python3 valid.py --model runs/detect/yolov8l_fold1/weights/best.pt --data dataset/folds/fold1/data.yaml --name yolov8l_fold1_val
-  python3 valid.py --model runs/detect/yolov8l_fold2/weights/best.pt --data dataset/folds/fold2/data.yaml --name yolov8l_fold2_val
-  python3 valid.py --model runs/detect/yolov8l_fold3/weights/best.pt --data dataset/folds/fold3/data.yaml --name yolov8l_fold3_val
-  python3 valid.py --model runs/detect/yolov8l_fold4/weights/best.pt --data dataset/folds/fold4/data.yaml --name yolov8l_fold4_val
+  python valid.py --model runs/detect/yolov8l_fold0/weights/best.pt --data dataset/folds/fold0/data.yaml --name yolov8l_fold0_val
+  python valid.py --model runs/detect/yolov8l_fold1/weights/best.pt --data dataset/folds/fold1/data.yaml --name yolov8l_fold1_val
+  python valid.py --model runs/detect/yolov8l_fold2/weights/best.pt --data dataset/folds/fold2/data.yaml --name yolov8l_fold2_val
+  python valid.py --model runs/detect/yolov8l_fold3/weights/best.pt --data dataset/folds/fold3/data.yaml --name yolov8l_fold3_val
+  python valid.py --model runs/detect/yolov8l_fold4/weights/best.pt --data dataset/folds/fold4/data.yaml --name yolov8l_fold4_val
 ```
 
 ### Batch Train / Valid
