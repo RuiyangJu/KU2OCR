@@ -102,5 +102,12 @@ Based on the five-fold results, **YOLO11-L** was selected for its favorable bala
 * 4,328 Unicode character classes
 * 1,086,326 character images
 
-
+### Five-fold Train/Valid
+| Fold  | Train Characters | Train Books | Valid Characters | Valid Books |
+| :--: | :--: | :--: | :--: | :--: |
+| fold0 |  | 35 |  | 9 |
+| fold1 |  | 35 |  | 9 |
+| fold2 |  | 35 |  | 9 |
+| fold3 |  | 35 |  | 9 |
+| fold4 |  | 36 |  | 8 |
 
