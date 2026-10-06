@@ -109,7 +109,9 @@ Based on the results, **YOLO11-L** was selected for its favorable balance betwee
 
 </details>
 
-## ② Character Classification
+## ② Character Cropping
+
+## ③ Character Classification
 
 ### Dataset:
 [CODH](https://codh.rois.ac.jp/char-shape) provides pre-cropped character images for the character classification task, the dataset contains:
