@@ -5,12 +5,14 @@ import json
 import random
 import math
 from collections import Counter
+from itertools import islice
 from pathlib import Path
 import numpy as np
 import torch
 import torch.nn as nn
 from torch.utils.data import Dataset, DataLoader
 from PIL import Image
+from tqdm import tqdm
 from torchvision import transforms
 from torchvision.models import (
     resnet18,
@@ -31,7 +33,7 @@ def seed_worker(worker_id):
 class EarlyStopping:
     """Monitor valid Top-1 in percentage points; patience=0 disables stop."""
 
-    def __init__(self, patience=30, min_delta=0.01, min_epochs=50):
+    def __init__(self, patience=0, min_delta=0.01, min_epochs=50):
         if patience < 0 or min_epochs < 0 or not math.isfinite(min_delta) or min_delta < 0:
             raise ValueError("Early stopping parameters must be finite and nonnegative")
         self.patience = patience
@@ -222,57 +224,52 @@ def train_one_epoch(
     scaler,
     max_batches=None,
     log_interval=100,
+    show_progress=True,
+    progress_desc="Train",
 ):
     model.train()
     total_loss = 0.0
     total_samples = 0
     correct_top1 = 0
     correct_top5 = 0
-    for step, (images, labels) in enumerate(loader, start=1):
-        images = images.to(
-            device,
-            non_blocking=True,
-        )
-        labels = labels.to(
-            device,
-            non_blocking=True,
-        )
-        optimizer.zero_grad(
-            set_to_none=True
-        )
-        with torch.autocast(
-            device_type=device.type,
-            dtype=torch.float16,
-            enabled=(device.type == "cuda"),
-        ):
-            logits = model(images)
-            loss = criterion(
-                logits,
-                labels,
-            )
-        if scaler is not None:
-            scaler.scale(loss).backward()
-            scaler.step(optimizer)
-            scaler.update()
-        else:
-            loss.backward()
-            optimizer.step()
-        batch_size = labels.size(0)
-        total_loss += (
-            loss.item() * batch_size
-        )
-        total_samples += batch_size
-        top1, top5 = accuracy_topk(
-            logits,
-            labels,
-            topk=(1, 5),
-        )
-        correct_top1 += top1
-        correct_top5 += top5
-        if log_interval and step % log_interval == 0:
-            print(f"Train batch {step}/{len(loader)}: loss={loss.item():.4f}", flush=True)
-        if max_batches is not None and step >= max_batches:
-            break
+    total_batches = len(loader) if max_batches is None else min(len(loader), max_batches)
+    # Explicit disable=False keeps the bar visible when the batch script uses tee.
+    with tqdm(total=total_batches, desc=progress_desc, unit="batch",
+              dynamic_ncols=True, mininterval=1.0, disable=not show_progress) as progress:
+        for step, (images, labels) in enumerate(islice(loader, total_batches), start=1):
+            images = images.to(device, non_blocking=True)
+            labels = labels.to(device, non_blocking=True)
+            optimizer.zero_grad(set_to_none=True)
+            with torch.autocast(
+                device_type=device.type,
+                dtype=torch.float16,
+                enabled=(device.type == "cuda"),
+            ):
+                logits = model(images)
+                loss = criterion(logits, labels)
+            if scaler is not None:
+                scaler.scale(loss).backward()
+                scaler.step(optimizer)
+                scaler.update()
+            else:
+                loss.backward()
+                optimizer.step()
+            batch_size = labels.size(0)
+            batch_loss = loss.item()
+            total_loss += batch_loss * batch_size
+            total_samples += batch_size
+            top1, top5 = accuracy_topk(logits, labels, topk=(1, 5))
+            correct_top1 += top1
+            correct_top5 += top5
+            if show_progress:
+                progress.set_postfix_str(
+                    f"loss={total_loss / total_samples:.4f}, "
+                    f"Top1={100.0 * correct_top1 / total_samples:.2f}%",
+                    refresh=False,
+                )
+            elif log_interval and step % log_interval == 0:
+                print(f"Train batch {step}/{total_batches}: loss={batch_loss:.4f}", flush=True)
+            progress.update(1)
     avg_loss = (
         total_loss / total_samples
     )
@@ -298,39 +295,37 @@ def validate(
     criterion,
     device,
     max_batches=None,
+    show_progress=True,
+    progress_desc="Valid",
 ):
     model.eval()
     total_loss = 0.0
     total_samples = 0
     correct_top1 = 0
     correct_top5 = 0
-    for step, (images, labels) in enumerate(loader, start=1):
-        images = images.to(
-            device,
-            non_blocking=True,
-        )
-        labels = labels.to(
-            device,
-            non_blocking=True,
-        )
-        with torch.autocast(device_type=device.type, dtype=torch.float16,
-                            enabled=(device.type == "cuda")):
-            logits = model(images)
-            loss = criterion(logits, labels)
-        batch_size = labels.size(0)
-        total_loss += (
-            loss.item() * batch_size
-        )
-        total_samples += batch_size
-        top1, top5 = accuracy_topk(
-            logits,
-            labels,
-            topk=(1, 5),
-        )
-        correct_top1 += top1
-        correct_top5 += top5
-        if max_batches is not None and step >= max_batches:
-            break
+    total_batches = len(loader) if max_batches is None else min(len(loader), max_batches)
+    with tqdm(total=total_batches, desc=progress_desc, unit="batch",
+              dynamic_ncols=True, mininterval=1.0, disable=not show_progress) as progress:
+        for images, labels in islice(loader, total_batches):
+            images = images.to(device, non_blocking=True)
+            labels = labels.to(device, non_blocking=True)
+            with torch.autocast(device_type=device.type, dtype=torch.float16,
+                                enabled=(device.type == "cuda")):
+                logits = model(images)
+                loss = criterion(logits, labels)
+            batch_size = labels.size(0)
+            total_loss += loss.item() * batch_size
+            total_samples += batch_size
+            top1, top5 = accuracy_topk(logits, labels, topk=(1, 5))
+            correct_top1 += top1
+            correct_top5 += top5
+            if show_progress:
+                progress.set_postfix_str(
+                    f"loss={total_loss / total_samples:.4f}, "
+                    f"Top1={100.0 * correct_top1 / total_samples:.2f}%",
+                    refresh=False,
+                )
+            progress.update(1)
     avg_loss = (
         total_loss / total_samples
     )
@@ -381,12 +376,12 @@ def main():
     parser.add_argument(
         "--epochs",
         type=int,
-        default=200,
+        default=100,
     )
     parser.add_argument(
         "--batch_size",
         type=int,
-        default=512,
+        default=1024,
     )
     parser.add_argument(
         "--num_workers",
@@ -422,10 +417,13 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--max_train_batches", type=int, help="Limit batches for a smoke test, not a full training run.")
     parser.add_argument("--max_valid_batches", type=int, help="Limit validation batches for a smoke test.")
-    parser.add_argument("--log_interval", type=int, default=100)
+    parser.add_argument("--log_interval", type=int, default=100,
+                        help="Print training batch logs every N batches when --no_progress is used; 0 disables them.")
+    parser.add_argument("--no_progress", action="store_true",
+                        help="Disable training/validation progress bars (useful for plain text logs).")
     parser.add_argument("--weights_cache", default=str(Path(__file__).absolute().parent / "torch_cache"),
                         help="Local Torch Hub cache directory for pretrained weights.")
-    parser.add_argument("--early_stop_patience", type=int, default=30,
+    parser.add_argument("--early_stop_patience", type=int, default=0,
                         help="Epochs without significant valid Top-1 improvement; 0 disables early stopping.")
     parser.add_argument("--early_stop_min_delta", type=float, default=0.01,
                         help="Significant valid Top-1 gain in percentage points (0.01 = 80.00%% to above 80.01%%).")
@@ -627,6 +625,8 @@ def main():
                 scaler=scaler,
                 max_batches=args.max_train_batches,
                 log_interval=args.log_interval,
+                show_progress=not args.no_progress,
+                progress_desc=f"[{epoch:03d}/{args.epochs}] Train",
             )
         )
         valid_loss, valid_top1, valid_top5 = (
@@ -636,6 +636,8 @@ def main():
                 criterion=criterion,
                 device=device,
                 max_batches=args.max_valid_batches,
+                show_progress=not args.no_progress,
+                progress_desc=f"[{epoch:03d}/{args.epochs}] Valid",
             )
         )
         current_lr = (
