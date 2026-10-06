@@ -11,7 +11,7 @@ After removing unannotated negative samples from the original 6,151 document ima
 * 5,409 page images
 * 1,086,287 bounding-box annotations
 
-The five-fold dataset (4.17 GB) is available for download [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQCVqRt_5RsIQ4-e-p1SJBHtAQWQFBVyyCxahkeDEsOhZSk?e=C7jnSM).
+The five-fold dataset (4.17 GB) for detection is available for download [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQCVqRt_5RsIQ4-e-p1SJBHtAQWQFBVyyCxahkeDEsOhZSk?e=C7jnSM).
 
 ### Five-fold Train/Valid
 | Fold  | Train Pages | Train Books | Valid Pages | Valid Books |
