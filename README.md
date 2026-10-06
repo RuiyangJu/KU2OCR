@@ -113,6 +113,13 @@ Based on the results, **YOLO11-L** was selected for its favorable balance betwee
 <details>
 <summary><b>Click to expand Character Detection details</b></summary>
 
+### Run
+```
+  cd cropping
+
+  python run.py
+```
+
 </details>
   
 ## ③ Character Classification
