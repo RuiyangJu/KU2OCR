@@ -126,6 +126,8 @@ Based on the results, **YOLO11-L** was selected for its favorable balance betwee
 | fold3 | 871,091 | 35 | 215,235 | 9 |
 | fold4 | 869,892 | 36 | 216,434 | 8 |
 
+The five-fold dataset for classification is available for download [here]().
+
 ### Experiments
 #### Train (Cross-Entropy)
 ```
