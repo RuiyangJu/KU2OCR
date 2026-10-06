@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sequential CE training: 2 models x 5 folds = 10 runs.
+# Sequential CE training: 3 models x 5 folds = 15 runs.
 # Activate your training environment first, then: bash train_ce_fivefold.sh
 # Preview commands: DRY_RUN=1 bash train_ce_fivefold.sh
 # Override settings: LR=3e-4 EPOCHS=50 bash train_ce_fivefold.sh
@@ -38,7 +38,7 @@ PACKED_ROOT="${PACKED_ROOT:-${DATASET_ROOT}/packed_${IMAGE_SIZE}${pack_variant}}
 CACHE_DIR="${CACHE_DIR:-/dev/shm/ku2_ocr_cache}"
 PACK_WORKERS="${PACK_WORKERS:-16}"
 
-MODELS=(mobilenet_v3_large efficientnet_b0)
+MODELS=(mobilenet_v3_large efficientnet_b0 resnet18)
 FOLDS=(0 1 2 3 4)
 
 if [[ "${DRY_RUN}" != "0" && "${DRY_RUN}" != "1" ]]; then
@@ -54,7 +54,7 @@ if ! command -v "${PYTHON_BIN}" >/dev/null 2>&1; then
   exit 1
 fi
 
-# These arguments belong to the loop; overriding them would change the 10 runs.
+# These arguments belong to the loop; overriding them would change the 15 runs.
 for argument in "$@"; do
   case "${argument}" in
     --model|--model=*|--fold|--fold=*|--dataset_root|--dataset_root=*|--output_dir|--output_dir=*)
@@ -92,7 +92,7 @@ if [[ "${DRY_RUN}" == "0" ]]; then
   mkdir -p -- "${OUTPUT_DIR}/logs"
 fi
 
-# Build once before the ten jobs. Completed shards are resumable and reusable.
+# Build once before the fifteen jobs. Completed shards are resumable and reusable.
 if [[ "${DATA_BACKEND}" == "packed" ]]; then
   pack_command=("${PYTHON_BIN}" -u "${PACK_SCRIPT}" --dataset_root "${DATASET_ROOT}"
                 --output_dir "${PACKED_ROOT}" --image_size "${IMAGE_SIZE}" --workers "${PACK_WORKERS}")
