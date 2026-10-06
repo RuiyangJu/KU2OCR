@@ -40,7 +40,7 @@ After removing unannotated negative samples from the original 6,151 document ima
 ```
 
 ### Experimental Results
-**Based on the five-fold results, YOLO11-L was selected for its favorable balance between accuracy and model complexity.**
+- Based on the five-fold results, **YOLO11-L** was selected for its favorable balance between accuracy and model complexity.
 
 #### YOLOv8-L
 | Fold | Params | FLOPs | Precision (%) | Recall (%) | mAP50 (%) | mAP50-95 (%) |
