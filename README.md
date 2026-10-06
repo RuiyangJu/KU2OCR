@@ -1,5 +1,8 @@
 # KU²OCR: Kyoto University × Kuzushiji OCR
+
 ## ① Character Detection
+<hr style="margin-top: 20px; margin-bottom: 20px;">
+<div style="max-height: 500px; overflow-y: auto; padding-right: 12px;" markdown="1">
 ### CODH Dataset
 After removing unannotated negative samples from the original 6,151 document images, the dataset contains:
 * 44 Japanese historical books
@@ -84,3 +87,4 @@ After removing unannotated negative samples from the original 6,151 document ima
 | Fold 3 | 26.39M | 82.1G | 98.7 | 94.6 | 97.1 | 87.6 |
 | Fold 4 | 26.39M | 82.1G | 98.5 | 93.5 | 96.6 | 88.7 |
 | Average | 26.39M | 82.1G | 98.28 | 94.74 | 97.02 | 87.30 |
+</div>
