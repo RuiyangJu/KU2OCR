@@ -1,6 +1,6 @@
 # KU²OCR: Kyoto University × Kuzushiji OCR
 
-## ① Character Detection
+# ① Character Detection
 <details>
 <summary><b>Click to expand Character Detection details</b></summary>
   
