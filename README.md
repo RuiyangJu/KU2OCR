@@ -117,7 +117,7 @@ Based on the results, **YOLO11-L** was selected for its favorable balance betwee
 * 4,328 Unicode character classes
 * 1,086,326 character images
 
-### Five-fold Train/Valid
+### Five-fold Train/Validation Split
 | Fold | Train Characters | Train Books | Valid Characters | Valid Books |
 | :--: | :--: | :--: | :--: | :--: |
 | fold0 | 867,132 | 35 | 219,194 | 9 |
@@ -126,7 +126,7 @@ Based on the results, **YOLO11-L** was selected for its favorable balance betwee
 | fold3 | 871,091 | 35 | 215,235 | 9 |
 | fold4 | 869,892 | 36 | 216,434 | 8 |
 
-### Experimental Results
+### Experiments
 #### Train (Cross-Entropy)
 ```
   cd classification
