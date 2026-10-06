@@ -133,3 +133,10 @@ Based on the results, **YOLO11-L** was selected for its favorable balance betwee
   python train_ce.py --dataset_root ./dataset --model mobilenet_v3_large --fold 0 --epochs 100 --batch_size 128
   python train_ce.py --dataset_root ./dataset --model efficientnet_b0 --fold 0 --epochs 100 --batch_size 128
 ```
+
+#### Batch Train
+```
+  cd classification
+
+  bash
+```
