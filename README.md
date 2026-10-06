@@ -1,4 +1,4 @@
-# Ku²OCR: Kyoto University × Kuzushiji OCR
+# KU²OCR: Kyoto University × Kuzushiji OCR
 ## ① Character Detection
 ### CODH Dataset
 After removing unannotated negative samples from the original 6,151 document images, the dataset contains:
