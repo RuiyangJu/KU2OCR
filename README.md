@@ -91,3 +91,5 @@ After removing unannotated negative samples from the original 6,151 document ima
 | Average | 26.39M | 82.1G | 98.28 | 94.74 | 97.02 | 87.30 |
 
 </details>
+
+## ② Character Classification
