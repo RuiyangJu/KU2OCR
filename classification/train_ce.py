@@ -15,6 +15,8 @@ from PIL import Image
 from tqdm import tqdm
 from torchvision import transforms
 from torchvision.models import (
+    resnet18,
+    ResNet18_Weights,
     mobilenet_v3_large,
     MobileNet_V3_Large_Weights,
     efficientnet_b0,
@@ -153,6 +155,10 @@ def build_model(model_name, num_classes, pretrained=True):
             in_features,
             num_classes,
         )
+    elif model_name == "resnet18":
+        weights = ResNet18_Weights.DEFAULT if pretrained else None
+        model = resnet18(weights=weights)
+        model.fc = nn.Linear(model.fc.in_features, num_classes)
     elif model_name == "efficientnet_b0":
         weights = (
             EfficientNet_B0_Weights.DEFAULT
@@ -342,6 +348,7 @@ def main():
         type=str,
         required=True,
         choices=[
+            "resnet18",
             "mobilenet_v3_large",
             "efficientnet_b0",
         ],
