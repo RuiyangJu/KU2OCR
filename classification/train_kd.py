@@ -15,6 +15,7 @@ import json
 import math
 import os
 import random
+import shutil
 import time
 from itertools import islice
 from pathlib import Path
@@ -35,6 +36,48 @@ from distillation_methods import METHODS, COMPONENTS, MaskedDistillationLoss, Ma
 
 
 BASE_DIR = Path(__file__).absolute().parent
+
+
+def loader_shm_reserve_bytes(args, teacher_size):
+    """Budget both persistent loaders' queued FP32 batches and IPC headroom."""
+    if args.num_workers == 0:
+        return 0
+    gib = 1024 ** 3
+    student_bytes = args.batch_size * 3 * args.image_size ** 2 * 4
+    teacher_bytes = args.batch_size * 3 * teacher_size ** 2 * 4 if args.kd_weight else 0
+    slots = args.num_workers * args.prefetch_factor + 2
+    estimated = math.ceil(1.5 * slots * (2 * student_bytes + teacher_bytes)) + gib
+    return max(math.ceil(args.shm_reserve_gb * gib), estimated)
+
+
+def check_loader_shm_space(reserve_bytes, shm_path="/dev/shm"):
+    if not reserve_bytes or not Path(shm_path).is_dir():
+        return
+    free_bytes = shutil.disk_usage(shm_path).free
+    if free_bytes < reserve_bytes:
+        raise RuntimeError(
+            f"DataLoader needs {reserve_bytes / 1024**3:.2f} GiB reserved in {shm_path}, "
+            f"but only {free_bytes / 1024**3:.2f} GiB is free. "
+            "Stop training before removing unused temporary cache copies from "
+            "/dev/shm/ku2_ocr_cache (keep the original dataset/packed_* files). "
+            "The next run prioritizes the teacher cache and reads any cache that "
+            "cannot be staged in place. --num_workers 0 bypasses worker IPC."
+        )
+
+
+def stage_kd_caches(student_root, student_manifest, teacher_root, teacher_manifest,
+                    cache_dir, show_progress, reserve_bytes):
+    """Prioritize native teacher RGB, whose per-sample payload is larger."""
+    paths = {"student": student_root, "teacher": teacher_root}
+    for role, source, manifest in (("teacher", teacher_root, teacher_manifest),
+                                   ("student", student_root, student_manifest)):
+        try:
+            paths[role] = stage_local_cache(source, manifest, cache_dir, show_progress,
+                                            reserve_bytes=reserve_bytes)
+        except OSError as exc:
+            print(f"{role.capitalize()} cache will be read in place "
+                  f"(local staging unavailable): {exc}", flush=True)
+    return paths["student"], paths["teacher"]
 
 
 def build_shared_indices(classes, teacher_classes):
@@ -251,6 +294,10 @@ def parse_args(argv=None):
     parser.add_argument("--epochs", type=int, default=100)
     parser.add_argument("--batch_size", type=int, default=512)
     parser.add_argument("--num_workers", type=int, default=16)
+    parser.add_argument("--prefetch_factor", type=int, default=1,
+                        help="Batches prefetched per worker; used only with num_workers > 0")
+    parser.add_argument("--shm_reserve_gb", type=float, default=4.0,
+                        help="Minimum /dev/shm space for DataLoader; raised to the estimated queue budget")
     parser.add_argument("--image_size", type=int, default=64)
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--weight_decay", type=float, default=1e-4)
@@ -297,7 +344,7 @@ def parse_args(argv=None):
     parser.add_argument("--early_stop_min_delta", type=float, default=0.01)
     parser.add_argument("--early_stop_min_epochs", type=int, default=50)
     args = parser.parse_args(argv)
-    for key in ["epochs", "batch_size", "image_size", "teacher_batch_size", "cpu_threads"]:
+    for key in ["epochs", "batch_size", "image_size", "teacher_batch_size", "cpu_threads", "prefetch_factor"]:
         if getattr(args, key) <= 0:
             parser.error(f"--{key} must be positive")
     for key in ["max_train_batches", "max_valid_batches"]:
@@ -306,7 +353,7 @@ def parse_args(argv=None):
     for key in ["lr", "temperature", "skd_tikhonov"]:
         if not math.isfinite(getattr(args, key)) or getattr(args, key) <= 0:
             parser.error(f"--{key} must be finite and positive")
-    for key in ["weight_decay", "kd_weight", "ce_weight", "dist_beta", "dist_gamma",
+    for key in ["weight_decay", "kd_weight", "ce_weight", "dist_beta", "dist_gamma", "shm_reserve_gb",
                 "skd_instance_weight", "skd_direction_weight", "early_stop_min_delta"]:
         if not math.isfinite(getattr(args, key)) or getattr(args, key) < 0:
             parser.error(f"--{key} must be finite and nonnegative")
@@ -369,6 +416,8 @@ def main(argv=None):
     packed_root = Path(args.packed_root or root / (
         f"packed_{args.image_size}" + ("_stretch" if args.stretch else "")))
     teacher_size = int(processor.size["height"])
+    shm_reserve = loader_shm_reserve_bytes(args, teacher_size)
+    check_loader_shm_space(shm_reserve)
     teacher_packed_root = Path(args.teacher_packed_root or root / f"packed_{teacher_size}_metom")
     use_packed = (args.data_backend == "packed" or args.data_backend == "auto"
                   and (packed_root / "manifest.json").is_file()
@@ -385,12 +434,15 @@ def main(argv=None):
             raise ValueError("Packed cache class count disagrees with classes.json")
         student_local, teacher_local = packed_root, teacher_packed_root
         if not args.no_local_cache:
-            student_local = stage_local_cache(packed_root, student_manifest, args.cache_dir, not args.no_progress)
-            try:
-                teacher_local = stage_local_cache(teacher_packed_root, teacher_manifest,
-                                                  args.cache_dir, not args.no_progress)
-            except OSError as exc:
-                print(f"Teacher cache will be read in place (local staging unavailable): {exc}", flush=True)
+            cache_root = Path(args.cache_dir).expanduser()
+            cache_root.mkdir(parents=True, exist_ok=True)
+            on_shm = (Path("/dev/shm").is_dir()
+                      and cache_root.stat().st_dev == Path("/dev/shm").stat().st_dev)
+            cache_reserve = max(512 * 1024 ** 2, shm_reserve) if on_shm else 512 * 1024 ** 2
+            student_local, teacher_local = stage_kd_caches(
+                packed_root, student_manifest, teacher_packed_root, teacher_manifest,
+                args.cache_dir, not args.no_progress, cache_reserve,
+            )
         train_dataset = PackedKDDataset(
             student_local, student_manifest, teacher_local, teacher_manifest, args.fold,
             KDViews(args.image_size, not args.stretch, processor, preprocessed=True),
@@ -399,6 +451,7 @@ def main(argv=None):
                                                "valid", valid_transform)
         cache_metadata = {"student_packed_build_id": student_manifest["build_id"],
                           "teacher_packed_build_id": teacher_manifest["build_id"],
+                          "cache_priority": "teacher",
                           "student_cache_used": str(student_local), "teacher_cache_used": str(teacher_local)}
         print(f"Packed student: {student_local}\nPacked teacher: {teacher_local}", flush=True)
     else:
@@ -430,9 +483,15 @@ def main(argv=None):
           f"teacher chunk={args.teacher_batch_size}", flush=True)
     if args.max_train_batches is not None or args.max_valid_batches is not None:
         print("SMOKE TEST: limited-batch metrics are not full-fold results.", flush=True)
+    check_loader_shm_space(shm_reserve)
+    print(f"DataLoader: workers={args.num_workers}, prefetch_factor="
+          f"{args.prefetch_factor if args.num_workers else 'disabled'}, "
+          f"/dev/shm reserve={shm_reserve / 1024**3:.2f} GiB", flush=True)
     loader_options = dict(batch_size=args.batch_size, num_workers=args.num_workers,
                           pin_memory=device.type == "cuda", persistent_workers=args.num_workers > 0,
                           worker_init_fn=seed_worker)
+    if args.num_workers:
+        loader_options["prefetch_factor"] = args.prefetch_factor
     train_loader = DataLoader(
         train_dataset, shuffle=True, generator=torch.Generator().manual_seed(args.seed),
         collate_fn=KDCollator(processor, shared_indices, args.kd_weight > 0), **loader_options,
@@ -469,6 +528,7 @@ def main(argv=None):
         json.dump({**vars(args), **kd_metadata, "classes": classes,
                    "torch_version": str(torch.__version__), "device_used": str(device),
                    "data_backend_used": "packed" if use_packed else "images", **cache_metadata,
+                   "loader_shm_reserve_gb": shm_reserve / 1024**3,
                    "student_params": parameters,
                    "train_samples": len(train_dataset), "train_shared_samples": shared_train,
                    "cudnn_benchmark_used": device.type == "cuda" and args.cudnn_benchmark},

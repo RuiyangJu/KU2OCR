@@ -82,8 +82,11 @@ def cache_id(manifest):
     return hashlib.sha256(json.dumps(contract, sort_keys=True).encode()).hexdigest()[:24]
 
 
-def stage_local_cache(packed_root, manifest, cache_dir, show_progress=True):
+def stage_local_cache(packed_root, manifest, cache_dir, show_progress=True,
+                      reserve_bytes=None):
     """Copy a few large files once per host, validating bytes while copying."""
+    explicit_reserve = reserve_bytes is not None
+    reserve_bytes = 512 * 1024 ** 2 if reserve_bytes is None else reserve_bytes
     packed_root = Path(packed_root)
     destination = Path(cache_dir).expanduser() / cache_id(manifest)
     destination.mkdir(parents=True, exist_ok=True)
@@ -103,6 +106,11 @@ def stage_local_cache(packed_root, manifest, cache_dir, show_progress=True):
     ready_path = destination / "ready.json"
     with (destination / "stage.lock").open("a+b") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        # Existing caches also compete with DataLoader IPC for /dev/shm.
+        free_bytes = shutil.disk_usage(destination).free
+        if explicit_reserve and free_bytes < reserve_bytes:
+            raise OSError(f"Local cache must leave {reserve_bytes / 1024**3:.2f} GiB free, "
+                          f"but only {free_bytes / 1024**3:.2f} GiB remains: {destination}")
         if ready_path.is_file():
             ready = json.loads(ready_path.read_text())
             if ready == manifest["files"] and all(
@@ -113,8 +121,9 @@ def stage_local_cache(packed_root, manifest, cache_dir, show_progress=True):
         needed = sum(info["bytes"] for name, info in manifest["files"].items()
                      if not (destination / name).is_file())
         free_bytes = shutil.disk_usage(destination).free
-        if free_bytes < needed + 512 * 1024 ** 2:
-            raise OSError(f"Local cache needs {needed / 1024**3:.2f} GiB plus 0.5 GiB free, "
+        if free_bytes < needed + reserve_bytes:
+            raise OSError(f"Local cache needs {needed / 1024**3:.2f} GiB plus "
+                          f"{reserve_bytes / 1024**3:.2f} GiB free, "
                           f"but only {free_bytes / 1024**3:.2f} GiB is available: {destination}. "
                           "Choose --cache_dir on a larger local disk or /dev/shm with enough free RAM.")
         total = sum(info["bytes"] for info in manifest["files"].values())
@@ -128,7 +137,7 @@ def stage_local_cache(packed_root, manifest, cache_dir, show_progress=True):
                     progress.update(info["bytes"])
                     continue
                 temporary = target.with_name(target.name + f".{os.getpid()}.part")
-                if shutil.disk_usage(destination).free < info["bytes"] + 512 * 1024 ** 2:
+                if shutil.disk_usage(destination).free < info["bytes"] + reserve_bytes:
                     raise OSError(f"Not enough free space to stage {name}: {destination}")
                 digest = hashlib.sha256()
                 try:

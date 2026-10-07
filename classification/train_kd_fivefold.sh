@@ -3,10 +3,11 @@
 # Activate DKDS first, then from classification/: bash train_kd_fivefold.sh
 # Preview: DRY_RUN=1 bash train_kd_fivefold.sh
 # One method: METHODS=dist bash train_kd_fivefold.sh
-# Default methods: KD, DIST, SKD (in that order).
+# Run all selected folds of KD, then DIST, then SKD; METHODS can select a subset.
 # Override: TEMPERATURE=4 KD_WEIGHT=0.5 SKD_MODE=code bash train_kd_fivefold.sh
 # Extra train_kd.py options are forwarded, e.g. --teacher_amp --no_progress.
 # Reuse student packed_64 and build native 128x128 bicubic METOM cache once.
+# Stage teacher first; if both caches cannot fit, read student packed files in place.
 
 set -Eeuo pipefail
 
@@ -21,6 +22,8 @@ OUTPUT_DIR="${OUTPUT_DIR:-${SCRIPT_DIR}/outputs/kd_fivefold}"
 EPOCHS="${EPOCHS:-100}"
 BATCH_SIZE="${BATCH_SIZE:-512}"
 NUM_WORKERS="${NUM_WORKERS:-16}"
+PREFETCH_FACTOR="${PREFETCH_FACTOR:-1}"
+SHM_RESERVE_GB="${SHM_RESERVE_GB:-4}"
 LR="${LR:-1e-3}"
 WEIGHT_DECAY="${WEIGHT_DECAY:-1e-4}"
 IMAGE_SIZE="${IMAGE_SIZE:-64}"
@@ -52,6 +55,13 @@ for method in "${METHODS_ARRAY[@]}"; do
     exit 1
   fi
   seen_methods["${method}"]=1
+done
+# Keep experiment order fixed even if METHODS lists the selected methods differently.
+METHODS_ARRAY=()
+for method in kd dist skd; do
+  if [[ -n "${seen_methods[${method}]:-}" ]]; then
+    METHODS_ARRAY+=("${method}")
+  fi
 done
 TEACHER_BATCH_SIZE="${TEACHER_BATCH_SIZE:-128}"
 TEACHER_AMP="${TEACHER_AMP:-0}"
@@ -184,6 +194,7 @@ for method in "${METHODS_ARRAY[@]}"; do
         --method "${method}" --model "${model}" --fold "${fold}"
         --epochs "${EPOCHS}" --batch_size "${BATCH_SIZE}"
         --num_workers "${NUM_WORKERS}" --image_size "${IMAGE_SIZE}"
+        --prefetch_factor "${PREFETCH_FACTOR}" --shm_reserve_gb "${SHM_RESERVE_GB}"
         --lr "${LR}" --weight_decay "${WEIGHT_DECAY}"
         --seed "${SEED}" --device "${DEVICE}" --cpu_threads "${CPU_THREADS}"
         --teacher_dir "${TEACHER_DIR}"
