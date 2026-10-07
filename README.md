@@ -138,3 +138,10 @@ Based on the results, **EfficientNet-B0** was selected for its favorable balance
 | ResNet-18 | 4,328 | 64×64 | 13.40 | 300.52 | 42.27 ± 0.37 | 60.76 ± 0.25 |
 | Metom (ViT) | 2,703	| 128×128 | 5.64 | 665.925 | 42.77 | 62.95 |
 * Notably, Params and FLOPs vary with the number of classes and the input image size.
+
+### Knowledge Distillation
+We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) framework for training and validation.
+```
+  cd classification
+  git clone https://github.com/yoshitomo-matsubara/torchdistill.git
+```
