@@ -119,3 +119,12 @@ We compared [ResNet](https://docs.pytorch.org/vision/0.27/models/resnet.html), [
 
   bash train_ce_fivefold.sh
 ```
+
+### Results
+Based on the results, **EfficientNet-B0** was selected for its favorable balance between accuracy and model complexity.
+
+| Model | Params (M) | Train Top-1 | Train Top-5 | Valid Top-1 | Valid Top-5 |
+|:--|--:|--:|--:|--:|--:|
+| EfficientNet-B0| 9.55 | 99.97 ± 0.01 | 100.00 ± 0.00 | 92.65 ± 1.19 | 97.78 ± 0.51 |
+| MobileNetV3-Large| 9.75 | 99.99 ± 0.00 | 100.00 ± 0.00 | 92.22 ± 1.16 | 97.63 ± 0.49 |
+| ResNet-18 | 13.40 | 100.00 ± 0.01 | 100.00 ± 0.00 | 92.74 ± 1.09 | 97.78 ± 0.51 |
