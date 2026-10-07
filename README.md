@@ -91,7 +91,7 @@ Based on the results, **YOLO11-L** was selected for its favorable balance betwee
 * 1,086,326 character images
 
 ### Five-fold Train/Validation Split
-The five-fold dataset for classification is available for download [here]().
+The five-fold dataset (2.49 G) for classification is available for download [here]().
 
 | Fold | Train Books | Train Classes | Train Characters | Valid Books | Valid Classes | Valid Characters |
 |:--|--:|--:|--:|--:|--:|--:|
