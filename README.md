@@ -48,13 +48,6 @@ We compared [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://gi
   python valid.py --model runs/detect/yolov8l_fold4/weights/best.pt --data dataset/folds/fold4/data.yaml --name yolov8l_fold4_val
 ```
 
-#### Batch Training / Validation
-```
-  cd detection
-
-  bash train_fivefold.sh
-```
-
 ### Five-fold Results
 Based on the results, **YOLO11-L** was selected for its favorable balance between accuracy and model complexity.
 
