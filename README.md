@@ -23,9 +23,6 @@ The five-fold dataset (4.17 GB) for detection is available for download [here](h
 | fold3 | 35 | 4,337 | 871,052 | 9 | 1,072 | 215,235 |
 | fold4 | 36 | 4,309 | 869,853 | 8 | 1,100 | 216,434 |
 
-### Out-of-domain (OOD) Validation Set
-
-
 ### Experiments
 We compared [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://github.com/wongkinyiu/yolov9), [YOLOv10](https://github.com/THU-MIG/yolov10), [YOLO11](https://github.com/ultralytics/yolo11), and [YOLO12](https://github.com/sunsmarterjie/yolov12) across the five-fold experiments. 
 
@@ -102,6 +99,8 @@ The five-fold dataset (2.49 G) for classification is available for download [her
 | fold2 | 35 | 4,083 | 871,124 | 9 | 2,796 | 215,202 |
 | fold3 | 35 | 4,103 | 871,091 | 9 | 2,780 | 215,235 |
 | fold4 | 36 | 4,201 | 869,892 | 8 | 2,526 | 216,434 |
+
+### Out-of-domain (OOD) Validation Set
 
 ### Experiments
 We compared [ResNet](https://docs.pytorch.org/vision/0.27/models/resnet.html), [MobileNetV3](https://docs.pytorch.org/vision/0.27/models/mobilenetv3.html), and [EfficientNet](https://docs.pytorch.org/vision/0.27/models/efficientnet.html) using [Cross-Entropy (CE)](https://docs.pytorch.org/docs/2.14/generated/torch.nn.CrossEntropyLoss.html), [Knowledge Distillation (KD)](https://docs.pytorch.org/tutorials/beginner/knowledge_distillation_tutorial.html), and [DIST](https://github.com/hunto/dist_kd) across five-fold experiments.
