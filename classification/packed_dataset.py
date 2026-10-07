@@ -32,8 +32,10 @@ def atomic_json(path, value):
     os.replace(temporary, path)
 
 
-def preprocess_image(path, image_size, square_pad=True):
-    # Same PIL RGB conversion, white padding and bilinear resize as train_ce.py.
+def preprocess_image(path, image_size, square_pad=True, resample="bilinear"):
+    # Default preserves train_ce.py's original cache contract; METOM uses bicubic.
+    interpolation = {"bilinear": Image.Resampling.BILINEAR,
+                     "bicubic": Image.Resampling.BICUBIC}[resample]
     with Image.open(path) as source:
         image = source.convert("RGB")
     if square_pad:
@@ -42,7 +44,7 @@ def preprocess_image(path, image_size, square_pad=True):
         left, top = (side - width) // 2, (side - height) // 2
         image = ImageOps.expand(image, (left, top, side - width - left,
                                        side - height - top), fill=(255, 255, 255))
-    image = image.resize((image_size, image_size), Image.Resampling.BILINEAR)
+    image = image.resize((image_size, image_size), interpolation)
     return np.asarray(image, dtype=np.uint8)
 
 
@@ -53,13 +55,14 @@ def checked_relative_path(value):
     return path
 
 
-def load_manifest(packed_root, dataset_root, image_size, square_pad):
+def load_manifest(packed_root, dataset_root, image_size, square_pad, resample="bilinear"):
     packed_root, dataset_root = Path(packed_root), Path(dataset_root)
     with (packed_root / "manifest.json").open(encoding="utf-8") as handle:
         manifest = json.load(handle)
     if (manifest["format_version"] != FORMAT_VERSION
             or manifest["image_size"] != image_size
-            or manifest["square_pad"] != square_pad):
+            or manifest["square_pad"] != square_pad
+            or manifest.get("resample", "bilinear") != resample):
         raise ValueError("Packed cache preprocessing disagrees with this run; rebuild for this image_size/padding")
     # Full CSV hashes protect exact sample membership, labels, order and book splits.
     for relative_path, digest in manifest["source_sha256"].items():

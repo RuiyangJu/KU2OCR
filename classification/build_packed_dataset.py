@@ -16,9 +16,13 @@ from packed_dataset import (FORMAT_VERSION, atomic_json, checked_relative_path,
 
 
 def build(dataset_root, output_dir=None, image_size=64, square_pad=True,
-          workers=16, shard_size=65536, show_progress=True):
+          workers=16, shard_size=65536, show_progress=True, resample="bilinear"):
     root = Path(dataset_root).resolve()
     variant = "" if square_pad else "_stretch"
+    if resample not in {"bilinear", "bicubic"}:
+        raise ValueError("resample must be bilinear or bicubic")
+    if resample != "bilinear":
+        variant += f"_{resample}"
     output = Path(output_dir or root / f"packed_{image_size}{variant}").resolve()
     if image_size <= 0 or workers <= 0 or shard_size <= 0:
         raise ValueError("image_size, workers and shard_size must be positive")
@@ -38,6 +42,10 @@ def build(dataset_root, output_dir=None, image_size=64, square_pad=True,
                     "square_pad": square_pad, "shard_size": shard_size,
                     "preprocessing": "RGB-white-pad-PIL-bilinear-uint8",
                     "source_sha256": source_hashes}
+        # Leave the old bilinear build ID unchanged so existing CE caches are reusable.
+        if resample != "bilinear":
+            contract.update(resample=resample,
+                            preprocessing=f"RGB-{'white-pad' if square_pad else 'stretch'}-PIL-{resample}-uint8")
         build_id = hashlib.sha256(json.dumps(contract, sort_keys=True).encode()).hexdigest()[:24]
         final_path, state_path = output / "manifest.json", output / "build_state.json"
         if final_path.is_file():
@@ -127,7 +135,7 @@ def build(dataset_root, output_dir=None, image_size=64, square_pad=True,
                     for offset in range(0, count, 256):
                         paths = [root / sample[0] for sample in samples[start + offset:start + min(count, offset + 256)]]
                         pixels = np.stack(list(executor.map(
-                            lambda path: preprocess_image(path, image_size, square_pad), paths)))
+                            lambda path: preprocess_image(path, image_size, square_pad, resample), paths)))
                         array[offset:offset + len(pixels)] = pixels
                         digest.update(pixels.tobytes())
                         progress.update(len(pixels))
@@ -160,10 +168,11 @@ def main():
     parser.add_argument("--workers", type=int, default=16)
     parser.add_argument("--shard_size", type=int, default=65536)
     parser.add_argument("--stretch", action="store_true")
+    parser.add_argument("--resample", choices=["bilinear", "bicubic"], default="bilinear")
     parser.add_argument("--no_progress", action="store_true")
     args = parser.parse_args()
     build(args.dataset_root, args.output_dir, args.image_size, not args.stretch,
-          args.workers, args.shard_size, not args.no_progress)
+          args.workers, args.shard_size, not args.no_progress, args.resample)
 
 
 if __name__ == "__main__":
