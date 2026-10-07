@@ -140,7 +140,8 @@ Based on the results, **EfficientNet-B0** was selected for its favorable balance
 * Notably, Params and FLOPs vary with the number of classes and the input image size.
 
 ### Knowledge Distillation
-We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) framework for training and validation.
+We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) framework for model training and validation.
+
 ```
   cd classification
   git clone https://github.com/yoshitomo-matsubara/torchdistill.git
