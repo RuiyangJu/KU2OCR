@@ -16,7 +16,7 @@ After removing unannotated negative samples from the original 6,151 document ima
 The five-fold dataset (4.17 GB) for detection is available for download [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQCVqRt_5RsIQ4-e-p1SJBHtAQWQFBVyyCxahkeDEsOhZSk?e=C7jnSM).
 
 | Fold | Train Books | Train Pages | Train BBoxes | Valid Books | Valid Pages | Valid BBoxes |
-|:--:|--:|--:|--:|--:|--:|--:|
+|:--|--:|--:|--:|--:|--:|--:|
 | fold0 | 35 | 4,335 | 867,093 | 9 | 1,074 | 219,194 |
 | fold1 | 35 | 4,328 | 866,065 | 9 | 1,081 | 220,222 |
 | fold2 | 35 | 4,327 | 871,085 | 9 | 1,082 | 215,202 |
@@ -94,7 +94,7 @@ Based on the results, **YOLO11-L** was selected for its favorable balance betwee
 The five-fold dataset for classification is available for download [here]().
 
 | Fold | Train Books | Train Classes | Train Characters | Valid Books | Valid Classes | Valid Characters |
-|:--:|--:|--:|--:|--:|--:|--:|
+|:--|--:|--:|--:|--:|--:|--:|
 | fold0 | 35 | 4,060 | 867,132 | 9 | 2,654 | 219,194 |
 | fold1 | 35 | 4,004 | 866,065 | 9 | 2,895 | 220,261 |
 | fold2 | 35 | 4,083 | 871,124 | 9 | 2,796 | 215,202 |
