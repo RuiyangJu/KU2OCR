@@ -139,7 +139,8 @@ Based on the results, **EfficientNet-B0** was selected for its favorable balance
 ```
   cd classification
 
-  python classification/test_ce.py --model efficientnet_b0 --batch_size 512 --num_workers 8
+  python test_ce.py --model efficientnet_b0 --batch_size 512 --num_workers 8
+  python test_metom.py --device cuda --batch_size 128 --num_workers 8
 ```
 
 ### OOD Results
