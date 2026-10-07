@@ -26,7 +26,7 @@ The five-fold dataset (4.17 GB) for detection is available for download [here](h
 ### Experiments
 We compared [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://github.com/wongkinyiu/yolov9), [YOLOv10](https://github.com/THU-MIG/yolov10), [YOLO11](https://github.com/ultralytics/yolo11), and [YOLO12](https://github.com/sunsmarterjie/yolov12) across the five-fold experiments. 
 
-#### Training
+#### Five-fold Training
 ```
   cd detection
 
@@ -37,7 +37,7 @@ We compared [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://gi
   python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold4/data.yaml --name yolov8l_fold4
 ```
 
-#### Validation
+#### Five-fold Validation
 ```
   cd detection
 
@@ -55,7 +55,7 @@ We compared [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://gi
   bash train_fivefold.sh
 ```
 
-### Results
+### Five-fold Results
 Based on the results, **YOLO11-L** was selected for its favorable balance between accuracy and model complexity.
 
 | Model     | Params (M) | FLOPs (G) | Precision (%) | Recall (%)   | mAP50 (%)    | mAP50–95 (%) |
@@ -110,7 +110,7 @@ The OOD Validation Set (1.98 G) for classification is available for download [he
 ### Experiments
 We compared [ResNet](https://docs.pytorch.org/vision/0.27/models/resnet.html), [MobileNetV3](https://docs.pytorch.org/vision/0.27/models/mobilenetv3.html), and [EfficientNet](https://docs.pytorch.org/vision/0.27/models/efficientnet.html) using [Cross-Entropy (CE)](https://docs.pytorch.org/docs/2.14/generated/torch.nn.CrossEntropyLoss.html), [Knowledge Distillation (KD)](https://docs.pytorch.org/tutorials/beginner/knowledge_distillation_tutorial.html), and [DIST](https://github.com/hunto/dist_kd) across five-fold experiments.
 
-#### Train (Cross-Entropy)
+#### Five-fold Train (Cross-Entropy)
 ```
   cd classification
 
@@ -126,7 +126,7 @@ We compared [ResNet](https://docs.pytorch.org/vision/0.27/models/resnet.html), [
   bash train_ce_fivefold.sh
 ```
 
-### Results
+### Five-fold Results
 Based on the results, **EfficientNet-B0** was selected for its favorable balance between accuracy and model complexity.
 
 | Model | Params (M) | Train Top-1 | Train Top-5 | Valid Top-1 | Valid Top-5 |
