@@ -3,7 +3,7 @@
 From classification/:
     python train_kd.py --model resnet18 --fold 0 --device cuda
 
-Uses original images, the existing book folds, and the teacher's native processor.
+Uses paired packed caches when available, existing book folds, and native teacher preprocessing.
 Only teacher-covered targets receive KD; every target receives full-vocabulary CE.
 best.pth contains only the student model and is compatible with test_ce.py.
 """
@@ -14,6 +14,7 @@ import json
 import math
 import os
 import random
+import time
 from itertools import islice
 from pathlib import Path
 from types import SimpleNamespace
@@ -28,6 +29,7 @@ from tqdm import tqdm
 from train_ce import (EarlyStopping, KuzushijiDataset, SquarePad, accuracy_topk,
                       build_model, build_transforms, seed_worker, validate)
 from test_metom import load_model, model_classes
+from packed_dataset import PackedKuzushijiDataset, load_manifest, stage_local_cache
 
 
 BASE_DIR = Path(__file__).absolute().parent
@@ -95,7 +97,7 @@ class KDViews:
     the teacher keeps its official direct resize policy.
     """
 
-    def __init__(self, image_size, square_pad, processor):
+    def __init__(self, image_size, square_pad, processor, preprocessed=False):
         self.student_spatial = transforms.Compose([
             *([SquarePad()] if square_pad else []),
             transforms.Resize((image_size, image_size)),
@@ -107,10 +109,14 @@ class KDViews:
         self.image_size = image_size
         self.teacher_size = (processor.size["width"], processor.size["height"])
         self.teacher_resample = int(processor.resample)
+        self.preprocessed = preprocessed
 
     def __call__(self, image):
-        student = self.student_spatial(image)
-        teacher = image.resize(self.teacher_size, resample=self.teacher_resample)
+        if self.preprocessed:
+            student, teacher = image
+        else:
+            student = self.student_spatial(image)
+            teacher = image.resize(self.teacher_size, resample=self.teacher_resample)
         angle, translation, scale, shear = transforms.RandomAffine.get_params(
             [-5.0, 5.0], [0.05, 0.05], [0.95, 1.05], None,
             [self.image_size, self.image_size],
@@ -128,6 +134,35 @@ class KDViews:
         return self.student_tensor(student), teacher
 
 
+class PackedKDDataset(torch.utils.data.Dataset):
+    """Pair identically indexed caches without decoding/opening original image files."""
+
+    def __init__(self, student_root, student_manifest, teacher_root, teacher_manifest,
+                 fold, transform):
+        for key in ["source_sha256", "num_samples", "num_classes", "books"]:
+            if student_manifest[key] != teacher_manifest[key]:
+                raise ValueError(f"Student/teacher packed caches disagree: {key}")
+        self.student = PackedKuzushijiDataset(student_root, student_manifest, fold, "train")
+        self.teacher = PackedKuzushijiDataset(teacher_root, teacher_manifest, fold, "train")
+        if not np.array_equal(self.student.indices, self.teacher.indices):
+            raise ValueError("Student/teacher packed split row order differs")
+        if not np.array_equal(self.student.labels, self.teacher.labels):
+            raise ValueError("Student/teacher packed class IDs differ")
+        self.transform = transform
+        self.class_counts = self.student.class_counts
+        self.books = self.student.books
+
+    def __len__(self):
+        return len(self.student)
+
+    def __getitem__(self, index):
+        student, label = self.student[index]
+        teacher, teacher_label = self.teacher[index]
+        if label != teacher_label:
+            raise ValueError("Student/teacher sample labels differ")
+        return self.transform((student, teacher)), label
+
+
 class KDCollator:
     """Process teacher views only for covered targets; preserve selected row order."""
 
@@ -141,7 +176,7 @@ class KDCollator:
         views, labels = zip(*samples)
         students, teachers = zip(*views)
         covered = [image for image, label in zip(teachers, labels) if label in self.shared_ids]
-        pixels = (self.processor(images=covered, return_tensors="pt")["pixel_values"]
+        pixels = (self.processor(images=covered, return_tensors="pt", do_resize=False)["pixel_values"]
                   if covered and self.kd_enabled else torch.empty(self.empty_shape))
         return torch.stack(students), pixels, torch.tensor(labels, dtype=torch.long)
 
@@ -165,11 +200,16 @@ def train_one_epoch(model, teacher, loader, kd_loss, optimizer, device, scaler,
                     log_interval=100, show_progress=True, progress_desc="Train"):
     model.train()
     teacher.eval()
-    totals = dict(loss=0.0, ce=0.0, kd=0.0, samples=0, shared_samples=0, top1=0, top5=0)
+    totals = dict(loss=0.0, ce=0.0, kd=0.0, samples=0, shared_samples=0, top1=0, top5=0,
+                  data_seconds=0.0, step_seconds=0.0)
     batches = len(loader) if max_batches is None else min(len(loader), max_batches)
     with tqdm(total=batches, desc=progress_desc, unit="batch", dynamic_ncols=True,
               mininterval=1.0, disable=not show_progress) as progress:
+        last_end = time.perf_counter()
         for step, (images, teacher_pixels, labels) in enumerate(islice(loader, batches), 1):
+            step_start = time.perf_counter()
+            data_wait = step_start - last_end
+            totals["data_seconds"] += data_wait
             images = images.to(device, non_blocking=True)
             labels = labels.to(device, non_blocking=True)
             optimizer.zero_grad(set_to_none=True)
@@ -202,14 +242,18 @@ def train_one_epoch(model, teacher, loader, kd_loss, optimizer, device, scaler,
             top1, top5 = accuracy_topk(logits, labels)
             totals["top1"] += top1
             totals["top5"] += top5
+            step_seconds = time.perf_counter() - step_start
+            totals["step_seconds"] += step_seconds
             message = (f"CE={totals['ce'] / totals['samples']:.4f}, "
                        f"KD={totals['kd'] / totals['samples']:.4f}, "
-                       f"Top1={100 * totals['top1'] / totals['samples']:.2f}%")
+                       f"Top1={100 * totals['top1'] / totals['samples']:.2f}%, "
+                       f"data={data_wait:.2f}s, step={step_seconds:.2f}s")
             if show_progress:
                 progress.set_postfix_str(message, refresh=False)
             elif log_interval and step % log_interval == 0:
                 print(f"Train batch {step}/{batches}: {message}, shared={shared_count}/{size}", flush=True)
             progress.update(1)
+            last_end = time.perf_counter()
     if not totals["samples"]:
         raise ValueError("Training loader produced no samples")
     return {
@@ -220,6 +264,8 @@ def train_one_epoch(model, teacher, loader, kd_loss, optimizer, device, scaler,
         "train_top5": 100 * totals["top5"] / totals["samples"],
         "train_samples": totals["samples"],
         "train_shared_samples": totals["shared_samples"],
+        "train_data_seconds": totals["data_seconds"],
+        "train_step_seconds": totals["step_seconds"],
     }
 
 
@@ -245,6 +291,12 @@ def parse_args(argv=None):
     parser.add_argument("--no_cudnn_benchmark", action="store_false", dest="cudnn_benchmark")
     parser.set_defaults(cudnn_benchmark=True)
     parser.add_argument("--weights_cache", default=str(BASE_DIR / "torch_cache"))
+    parser.add_argument("--data_backend", choices=["auto", "images", "packed"], default="auto",
+                        help="Packed requires both native student and teacher caches")
+    parser.add_argument("--packed_root", help="Defaults to dataset_root/packed_<image_size>[_stretch]")
+    parser.add_argument("--teacher_packed_root", help="Defaults to dataset_root/packed_<teacher_size>_metom")
+    parser.add_argument("--cache_dir", default="/dev/shm/ku2_ocr_cache")
+    parser.add_argument("--no_local_cache", action="store_true", help="Read both caches in place")
     parser.add_argument("--teacher_dir", default=str(BASE_DIR / "models/Metom"))
     parser.add_argument("--teacher_repo_id", default="SakanaAI/Metom")
     parser.add_argument("--teacher_revision", default="main")
@@ -329,21 +381,56 @@ def main(argv=None):
     teacher.to(device)
     parameters = sum(p.numel() for p in model.parameters())
 
-    train_dataset = KuzushijiDataset(
-        root / "splits" / f"fold{args.fold}_train.csv", root,
-        KDViews(args.image_size, not args.stretch, processor), classes,
-    )
-    _, valid_transform = build_transforms(args.image_size, square_pad=not args.stretch)
-    valid_dataset = KuzushijiDataset(
-        root / "splits" / f"fold{args.fold}_valid.csv", root, valid_transform, classes,
-    )
+    packed_root = Path(args.packed_root or root / (
+        f"packed_{args.image_size}" + ("_stretch" if args.stretch else "")))
+    teacher_size = int(processor.size["height"])
+    teacher_packed_root = Path(args.teacher_packed_root or root / f"packed_{teacher_size}_metom")
+    use_packed = (args.data_backend == "packed" or args.data_backend == "auto"
+                  and (packed_root / "manifest.json").is_file()
+                  and (teacher_packed_root / "manifest.json").is_file())
+    _, valid_transform = build_transforms(args.image_size, square_pad=not args.stretch,
+                                          preprocessed=use_packed)
+    cache_metadata = {}
+    if use_packed:
+        if processor.size["width"] != teacher_size or int(processor.resample) != 3:
+            raise ValueError("Packed teacher requires square native inputs with bicubic resize")
+        student_manifest = load_manifest(packed_root, root, args.image_size, not args.stretch)
+        teacher_manifest = load_manifest(teacher_packed_root, root, teacher_size, False, "bicubic")
+        if student_manifest["num_classes"] != len(classes) or teacher_manifest["num_classes"] != len(classes):
+            raise ValueError("Packed cache class count disagrees with classes.json")
+        student_local, teacher_local = packed_root, teacher_packed_root
+        if not args.no_local_cache:
+            student_local = stage_local_cache(packed_root, student_manifest, args.cache_dir, not args.no_progress)
+            try:
+                teacher_local = stage_local_cache(teacher_packed_root, teacher_manifest,
+                                                  args.cache_dir, not args.no_progress)
+            except OSError as exc:
+                print(f"Teacher cache will be read in place (local staging unavailable): {exc}", flush=True)
+        train_dataset = PackedKDDataset(
+            student_local, student_manifest, teacher_local, teacher_manifest, args.fold,
+            KDViews(args.image_size, not args.stretch, processor, preprocessed=True),
+        )
+        valid_dataset = PackedKuzushijiDataset(student_local, student_manifest, args.fold,
+                                               "valid", valid_transform)
+        cache_metadata = {"student_packed_build_id": student_manifest["build_id"],
+                          "teacher_packed_build_id": teacher_manifest["build_id"],
+                          "student_cache_used": str(student_local), "teacher_cache_used": str(teacher_local)}
+        print(f"Packed student: {student_local}\nPacked teacher: {teacher_local}", flush=True)
+    else:
+        train_dataset = KuzushijiDataset(
+            root / "splits" / f"fold{args.fold}_train.csv", root,
+            KDViews(args.image_size, not args.stretch, processor), classes,
+        )
+        valid_dataset = KuzushijiDataset(
+            root / "splits" / f"fold{args.fold}_valid.csv", root, valid_transform, classes,
+        )
     with (root / "book_splits.json").open(encoding="utf-8") as handle:
         books = json.load(handle)[f"fold{args.fold}"]
     if train_dataset.books & valid_dataset.books:
         raise ValueError("Book leakage between train and validation splits")
     if train_dataset.books != set(books["train"]) or valid_dataset.books != set(books["valid"]):
         raise ValueError("CSV book membership disagrees with book_splits.json")
-    shared_train = sum(train_dataset.class_counts[i] for i in shared_indices.tolist())
+    shared_train = sum(train_dataset.class_counts.get(i, 0) for i in shared_indices.tolist())
     valid_only = set(valid_dataset.class_counts) - set(train_dataset.class_counts)
     print(f"Device: {device}; student={args.model}, Params={parameters / 1e6:.6f}M", flush=True)
     print(f"Classes: student={len(classes)}, teacher={len(teacher_classes)}, "
@@ -351,7 +438,8 @@ def main(argv=None):
     print(f"Train={len(train_dataset):,}, Valid={len(valid_dataset):,}; "
           f"KD-covered train={shared_train:,} ({100 * shared_train / len(train_dataset):.3f}%); "
           f"valid-only classes={len(valid_only)}", flush=True)
-    print(f"Original image backend; student={args.image_size}x{args.image_size}, "
+    print(f"Data backend: {'paired packed RGB' if use_packed else 'original images'}; "
+          f"student={args.image_size}x{args.image_size}, "
           f"teacher={processor.size}; T={args.temperature}, lambda={args.kd_weight}; "
           f"teacher chunk={args.teacher_batch_size}", flush=True)
     if args.max_train_batches is not None or args.max_valid_batches is not None:
@@ -387,12 +475,14 @@ def main(argv=None):
     with (output / "config.json").open("w", encoding="utf-8") as handle:
         json.dump({**vars(args), **kd_metadata, "classes": classes,
                    "torch_version": str(torch.__version__), "device_used": str(device),
-                   "data_backend_used": "images", "student_params": parameters,
+                   "data_backend_used": "packed" if use_packed else "images", **cache_metadata,
+                   "student_params": parameters,
                    "train_samples": len(train_dataset), "train_shared_samples": shared_train,
                    "cudnn_benchmark_used": device.type == "cuda" and args.cudnn_benchmark},
                   handle, ensure_ascii=False, indent=2)
     fields = ["epoch", "lr", "train_loss", "train_ce_loss", "train_kd_loss", "train_top1",
-              "train_top5", "train_samples", "train_shared_samples", "valid_loss", "valid_top1",
+              "train_top5", "train_samples", "train_shared_samples", "train_data_seconds",
+              "train_step_seconds", "valid_loss", "valid_top1",
               "valid_top5", "early_stop_bad_epochs"]
     with (output / "log.csv").open("w", newline="", encoding="utf-8") as handle:
         csv.DictWriter(handle, fieldnames=fields).writeheader()
@@ -419,7 +509,8 @@ def main(argv=None):
               f"KD={metrics['train_kd_loss']:.4f} Top1={metrics['train_top1']:.2f} "
               f"Top5={metrics['train_top5']:.2f} | Valid Loss={valid_loss:.4f} "
               f"Top1={valid_top1:.2f} Top5={valid_top5:.2f} | "
-              f"shared={metrics['train_shared_samples']}/{metrics['train_samples']}", flush=True)
+              f"shared={metrics['train_shared_samples']}/{metrics['train_samples']} | "
+              f"data={metrics['train_data_seconds']:.1f}s step={metrics['train_step_seconds']:.1f}s", flush=True)
         if valid_top1 > best_top1:
             best_top1, best_epoch = valid_top1, epoch
             torch.save({"epoch": epoch, "model_name": args.model, "fold": args.fold,
