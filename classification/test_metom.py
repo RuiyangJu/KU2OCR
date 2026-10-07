@@ -130,7 +130,7 @@ def load_model(args):
                 else "Check dependencies with python -m pip check.")
         raise RuntimeError(f"Cannot import Transformers: {exc}. {hint}") from exc
     path = prepare_model_path(args)
-    processor = AutoImageProcessor.from_pretrained(str(path), use_fast=False, local_files_only=True)
+    processor = AutoImageProcessor.from_pretrained(str(path), backend="pil", local_files_only=True)
     model = AutoModel.from_pretrained(str(path), dtype=torch.float32,
                                       attn_implementation=args.attn_implementation,
                                       trust_remote_code=True, local_files_only=True)
