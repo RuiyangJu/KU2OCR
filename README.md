@@ -134,3 +134,12 @@ Based on the results, **EfficientNet-B0** was selected for its favorable balance
 | EfficientNet-B0| 9.55 | 99.97 ± 0.01 | 100.00 ± 0.00 | 92.65 ± 1.19 | 97.78 ± 0.51 |
 | MobileNetV3-Large| 9.75 | 99.99 ± 0.00 | 100.00 ± 0.00 | 92.22 ± 1.16 | 97.63 ± 0.49 |
 | ResNet-18 | 13.40 | 100.00 ± 0.01 | 100.00 ± 0.00 | 92.74 ± 1.09 | 97.78 ± 0.51 |
+
+#### OOD Valid
+```
+  cd classification
+
+  python classification/test_ce.py --model efficientnet_b0 --batch_size 512 --num_workers 8
+```
+
+### OOD Results
