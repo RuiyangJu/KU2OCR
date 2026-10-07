@@ -135,6 +135,6 @@ Based on the results, **EfficientNet-B0** was selected for its favorable balance
 |:--|--:|--:|--:|--:|--:|--:|
 | EfficientNet-B0 | 4,328 | 64×64 | 9.55 | 75.01 | 42.48 ± 0.60 | 61.15 ± 0.70 |
 | MobileNetV3-Large | 4,328 | 64×64  |9.75 | 51.26 | 41.00 ± 0.38 | 58.99 ± 0.53 |
-| ResNet-18 | 13.40 | 4,328 | 64×64 | 300.52 | 42.27 ± 0.37 | 60.76 ± 0.25 |
+| ResNet-18 | 4,328 | 64×64 | 13.40 | 300.52 | 42.27 ± 0.37 | 60.76 ± 0.25 |
 | Metom (ViT) | 2,703	| 128×128 | 5.64 | 665.925 | 42.77 | 62.95 |
 * Notably, Params and FLOPs vary with the number of classes and the input image size.
