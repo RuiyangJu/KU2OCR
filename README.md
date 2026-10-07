@@ -131,9 +131,10 @@ Based on the results, **EfficientNet-B0** was selected for its favorable balance
 
 ### OOD Results
 
-| Model | Params (M) | FLOPs (M) | Top-1 | Top-5 |
-|:--|--:|--:|--:|--:|
-| EfficientNet-B0 | 9.55 | 75.01 | 42.48 ± 0.60 | 61.15 ± 0.70 |
-| MobileNetV3-Large | 9.75 | 51.26 | 41.00 ± 0.38 | 58.99 ± 0.53 |
-| ResNet-18 | 13.40 | 300.52 | 42.27 ± 0.37 | 60.76 ± 0.25 |
-| Metom (ViT) | 5.64 | 665.925 | 42.77 | 62.95 |
+| Model | Classes | Input Size | Params (M) | FLOPs (M) | Top-1 | Top-5 |
+|:--|--:|--:|--:|--:|--:|--:|
+| EfficientNet-B0 | 4,328 | 64×64 | 9.55 | 75.01 | 42.48 ± 0.60 | 61.15 ± 0.70 |
+| MobileNetV3-Large | 4,328 | 64×64  |9.75 | 51.26 | 41.00 ± 0.38 | 58.99 ± 0.53 |
+| ResNet-18 | 13.40 | 4,328 | 64×64 | 300.52 | 42.27 ± 0.37 | 60.76 ± 0.25 |
+| Metom (ViT) | 2,703	| 128×128 | 5.64 | 665.925 | 42.77 | 62.95 |
+* Lower values indicate better performance.
