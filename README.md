@@ -112,13 +112,6 @@ We compared [ResNet](https://docs.pytorch.org/vision/0.27/models/resnet.html), [
   python train_ce.py --dataset_root ./dataset --model efficientnet_b0 --fold 0 --epochs 100 --batch_size 128
 ```
 
-#### Batch Train
-```
-  cd classification
-
-  bash train_ce_fivefold.sh
-```
-
 ### Five-fold Results
 Based on the results, **EfficientNet-B0** was selected for its favorable balance between accuracy and model complexity.
 
