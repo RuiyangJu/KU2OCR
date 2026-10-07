@@ -23,6 +23,8 @@ The five-fold dataset (4.17 GB) for detection is available for download [here](h
 | fold3 | 35 | 4,337 | 871,052 | 9 | 1,072 | 215,235 |
 | fold4 | 36 | 4,309 | 869,853 | 8 | 1,100 | 216,434 |
 
+### Out-of-domain (OOD) Validation Set
+
 
 ### Experiments
 We compared [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://github.com/wongkinyiu/yolov9), [YOLOv10](https://github.com/THU-MIG/yolov10), [YOLO11](https://github.com/ultralytics/yolo11), and [YOLO12](https://github.com/sunsmarterjie/yolov12) across the five-fold experiments. 
