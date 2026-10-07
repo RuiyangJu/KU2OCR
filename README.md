@@ -134,11 +134,11 @@ Based on the results, **YOLO11-L** was selected for its favorable balance betwee
 ### Five-fold Train/Validation Split
 | Fold | Train Books | Train Classes | Train Characters | Valid Books | Valid Classes | Valid Characters |
 |:--:|--:|--:|--:|--:|--:|--:|
-| fold0 | 35 | — | 867,132 | 9 | — | 219,194 |
-| fold1 | 35 | — | 866,065 | 9 | — | 220,261 |
-| fold2 | 35 | — | 871,124 | 9 | — | 215,202 |
-| fold3 | 35 | — | 871,091 | 9 | — | 215,235 |
-| fold4 | 36 | — | 869,892 | 8 | — | 216,434 |
+| fold0 | 35 | 4,060 | 867,132 | 9 | 2,654 | 219,194 |
+| fold1 | 35 | 4,004 | 866,065 | 9 | 2,895 | 220,261 |
+| fold2 | 35 | 4,083 | 871,124 | 9 | 2,796 | 215,202 |
+| fold3 | 35 | 4,103 | 871,091 | 9 | 2,780 | 215,235 |
+| fold4 | 36 | 4,201 | 869,892 | 8 | 2,526 | 216,434 |
 
 The five-fold dataset for classification is available for download [here]().
 
