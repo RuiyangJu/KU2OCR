@@ -101,6 +101,8 @@ The five-fold dataset (2.49 G) for classification is available for download [her
 | fold4 | 36 | 4,201 | 869,892 | 8 | 2,526 | 216,434 |
 
 ### Out-of-domain (OOD) Validation Set
+The OOD Validation Set (1.98 G) for classification is available for download [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQD-Njw8l-ZpQKPoUwGlAFNvAQNunvB8E-zG3zHQgq9Y6EM?e=JNZNFs).
+
 | Classes | Characters |
 |:--|:--|
 | 5,896 | 325,261 |
