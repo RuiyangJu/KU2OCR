@@ -17,11 +17,11 @@ The five-fold dataset (4.17 GB) for detection is available for download [here](h
 
 | Fold | Train Books | Train Pages | Train BBoxes | Valid Books | Valid Pages | Valid BBoxes |
 |:--:|--:|--:|--:|--:|--:|--:|
-| fold0 | 35 | 4,335 | — | 9 | 1,074 | — |
-| fold1 | 35 | 4,328 | — | 9 | 1,081 | — |
-| fold2 | 35 | 4,327 | — | 9 | 1,082 | — |
-| fold3 | 35 | 4,337 | — | 9 | 1,072 | — |
-| fold4 | 36 | 4,309 | — | 8 | 1,100 | — |
+| fold0 | 35 | 4,335 | 867,093 | 9 | 1,074 | 219,194 |
+| fold1 | 35 | 4,328 | 866,065 | 9 | 1,081 | 220,222 |
+| fold2 | 35 | 4,327 | 871,085 | 9 | 1,082 | 215,202 |
+| fold3 | 35 | 4,337 | 871,052 | 9 | 1,072 | 215,235 |
+| fold4 | 36 | 4,309 | 869,853 | 8 | 1,100 | 216,434 |
 
 
 ### Experiments
@@ -132,6 +132,8 @@ Based on the results, **YOLO11-L** was selected for its favorable balance betwee
 * 1,086,326 character images
 
 ### Five-fold Train/Validation Split
+The five-fold dataset for classification is available for download [here]().
+
 | Fold | Train Books | Train Classes | Train Characters | Valid Books | Valid Classes | Valid Characters |
 |:--:|--:|--:|--:|--:|--:|--:|
 | fold0 | 35 | 4,060 | 867,132 | 9 | 2,654 | 219,194 |
@@ -139,8 +141,6 @@ Based on the results, **YOLO11-L** was selected for its favorable balance betwee
 | fold2 | 35 | 4,083 | 871,124 | 9 | 2,796 | 215,202 |
 | fold3 | 35 | 4,103 | 871,091 | 9 | 2,780 | 215,235 |
 | fold4 | 36 | 4,201 | 869,892 | 8 | 2,526 | 216,434 |
-
-The five-fold dataset for classification is available for download [here]().
 
 ### Experiments
 We compared [ResNet](https://docs.pytorch.org/vision/0.27/models/resnet.html), [MobileNetV3](https://docs.pytorch.org/vision/0.27/models/mobilenetv3.html), and [EfficientNet](https://docs.pytorch.org/vision/0.27/models/efficientnet.html) using [Cross-Entropy (CE)](https://docs.pytorch.org/docs/2.14/generated/torch.nn.CrossEntropyLoss.html), [Knowledge Distillation (KD)](https://docs.pytorch.org/tutorials/beginner/knowledge_distillation_tutorial.html), and [DIST](https://github.com/hunto/dist_kd) across five-fold experiments.
