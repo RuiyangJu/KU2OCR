@@ -1,10 +1,11 @@
 """Train a full-vocabulary student with CE and masked METOM distillation.
 
 From classification/:
-    python train_kd.py --model resnet18 --fold 0 --device cuda
+    python train_kd.py --model efficientnet_b0 --fold 0 --method skd --device cuda
 
 Uses paired packed caches when available, existing book folds, and native teacher preprocessing.
-Only teacher-covered targets receive KD; every target receives full-vocabulary CE.
+Uses bundled torchdistill KD, DIST or SKD (default SKD mode: code).
+Only teacher-covered targets receive distillation; every target receives full-vocabulary CE.
 best.pth contains only the student model and is compatible with test_ce.py.
 """
 
@@ -30,6 +31,7 @@ from train_ce import (EarlyStopping, KuzushijiDataset, SquarePad, accuracy_topk,
                       build_model, build_transforms, seed_worker, validate)
 from test_metom import load_model, model_classes
 from packed_dataset import PackedKuzushijiDataset, load_manifest, stage_local_cache
+from distillation_methods import METHODS, COMPONENTS, MaskedDistillationLoss, MaskedKDLoss
 
 
 BASE_DIR = Path(__file__).absolute().parent
@@ -49,44 +51,6 @@ def build_shared_indices(classes, teacher_classes):
     ordered = sorted(teacher_classes, key=teacher_classes.__getitem__)
     return torch.tensor([classes[label] for label in ordered], dtype=torch.long)
 
-
-class MaskedKDLoss(torch.nn.Module):
-    """T² KL(teacher || student) averaged over covered targets in this batch.
-
-    teacher_logits contains ONLY covered rows, in their original batch order.
-    CE is deliberately separate and always uses the full student vocabulary.
-    """
-
-    def __init__(self, num_classes, shared_indices, temperature=4.0):
-        super().__init__()
-        if not math.isfinite(temperature) or temperature <= 0:
-            raise ValueError("Temperature must be finite and positive")
-        indices = torch.as_tensor(shared_indices, dtype=torch.long).clone()
-        if (indices.ndim != 1 or not len(indices) or indices.min() < 0
-                or indices.max() >= num_classes or indices.unique().numel() != len(indices)):
-            raise ValueError("Shared indices must be unique valid student class IDs")
-        self.num_classes = num_classes
-        self.temperature = temperature
-        self.register_buffer("shared_indices", indices)
-        lookup = torch.zeros(num_classes, dtype=torch.bool)
-        lookup[indices] = True
-        self.register_buffer("shared_lookup", lookup)
-
-    def forward(self, student_logits, teacher_logits, targets):
-        if student_logits.ndim != 2 or student_logits.shape != (len(targets), self.num_classes):
-            raise ValueError("Student logits do not match targets/student vocabulary")
-        mask = self.shared_lookup[targets]
-        student_shared = student_logits[mask].index_select(1, self.shared_indices)
-        if teacher_logits.shape != student_shared.shape:
-            raise ValueError("Teacher logits must contain covered rows in batch order")
-        if student_shared.size(0) == 0:
-            return student_logits.sum() * 0.0
-        temperature = self.temperature
-        return F.kl_div(
-            F.log_softmax(student_shared.float() / temperature, dim=1),
-            F.softmax(teacher_logits.detach().float() / temperature, dim=1),
-            reduction="batchmean",
-        ) * temperature**2
 
 
 class KDViews:
@@ -197,11 +161,12 @@ def teacher_forward(teacher, pixels, device, batch_size, amp=False):
 
 def train_one_epoch(model, teacher, loader, kd_loss, optimizer, device, scaler,
                     kd_weight, teacher_batch_size, teacher_amp=False, max_batches=None,
-                    log_interval=100, show_progress=True, progress_desc="Train"):
+                    log_interval=100, show_progress=True, progress_desc="Train", ce_weight=1.0):
     model.train()
     teacher.eval()
     totals = dict(loss=0.0, ce=0.0, kd=0.0, samples=0, shared_samples=0, top1=0, top5=0,
                   data_seconds=0.0, step_seconds=0.0)
+    component_totals = {name: 0.0 for name in COMPONENTS}
     batches = len(loader) if max_batches is None else min(len(loader), max_batches)
     with tqdm(total=batches, desc=progress_desc, unit="batch", dynamic_ncols=True,
               mininterval=1.0, disable=not show_progress) as progress:
@@ -221,9 +186,12 @@ def train_one_epoch(model, teacher, loader, kd_loss, optimizer, device, scaler,
                                 enabled=device.type == "cuda"):
                 logits = model(images)
                 ce = F.cross_entropy(logits, labels)
-            kd = (kd_loss(logits, teacher_logits, labels) if teacher_logits is not None
-                  else logits.float().sum() * 0.0)
-            loss = ce + kd_weight * kd
+            if teacher_logits is not None:
+                kd, components = kd_loss.compute_loss(logits, teacher_logits, labels)
+            else:
+                kd = logits.float().sum() * 0.0
+                components = {name: kd for name in COMPONENTS}
+            loss = ce_weight * ce + kd_weight * kd
             if not torch.isfinite(loss).item():
                 raise FloatingPointError(f"Non-finite training loss at batch {step}")
             if scaler is None:
@@ -239,13 +207,15 @@ def train_one_epoch(model, teacher, loader, kd_loss, optimizer, device, scaler,
             totals["shared_samples"] += shared_count
             for name, value in [("loss", loss), ("ce", ce), ("kd", kd)]:
                 totals[name] += value.item() * size
+            for name, value in components.items():
+                component_totals[name] += value.item() * size
             top1, top5 = accuracy_topk(logits, labels)
             totals["top1"] += top1
             totals["top5"] += top5
             step_seconds = time.perf_counter() - step_start
             totals["step_seconds"] += step_seconds
             message = (f"CE={totals['ce'] / totals['samples']:.4f}, "
-                       f"KD={totals['kd'] / totals['samples']:.4f}, "
+                       f"{kd_loss.method.upper()}={totals['kd'] / totals['samples']:.4f}, "
                        f"Top1={100 * totals['top1'] / totals['samples']:.2f}%, "
                        f"data={data_wait:.2f}s, step={step_seconds:.2f}s")
             if show_progress:
@@ -266,6 +236,7 @@ def train_one_epoch(model, teacher, loader, kd_loss, optimizer, device, scaler,
         "train_shared_samples": totals["shared_samples"],
         "train_data_seconds": totals["data_seconds"],
         "train_step_seconds": totals["step_seconds"],
+        **{f"train_{name}_loss": value / totals["samples"] for name, value in component_totals.items()},
     }
 
 
@@ -306,9 +277,18 @@ def parse_args(argv=None):
                         help="No-grad teacher forward chunk size, independent of student batch size")
     parser.add_argument("--teacher_amp", action="store_true", help="FP16 teacher on CUDA; FP32 by default")
     parser.add_argument("--attn_implementation", choices=["sdpa", "eager"], default="sdpa")
+    parser.add_argument("--method", choices=METHODS, default="kd")
+    parser.add_argument("--dist_beta", type=float, default=1.0)
+    parser.add_argument("--dist_gamma", type=float, default=1.0)
+    parser.add_argument("--skd_mode", choices=["paper", "code"], default="code",
+                        help="torchdistill SKD reference mode (recorded in config)")
+    parser.add_argument("--skd_tikhonov", type=float, default=0.1)
+    parser.add_argument("--skd_instance_weight", type=float, default=1.0)
+    parser.add_argument("--skd_direction_weight", type=float, default=1.0)
+    parser.add_argument("--ce_weight", type=float, default=1.0)
     parser.add_argument("--temperature", type=float, default=4.0)
     parser.add_argument("--kd_weight", type=float, default=1.0,
-                        help="Lambda in CE + lambda * T^2 * masked KL; 0 is a CE ablation")
+                        help="Lambda in ce_weight * CE + lambda * masked distillation; 0 is a CE ablation")
     parser.add_argument("--max_train_batches", type=int, help="Smoke test only")
     parser.add_argument("--max_valid_batches", type=int, help="Smoke test only")
     parser.add_argument("--no_progress", action="store_true")
@@ -323,10 +303,11 @@ def parse_args(argv=None):
     for key in ["max_train_batches", "max_valid_batches"]:
         if getattr(args, key) is not None and getattr(args, key) <= 0:
             parser.error(f"--{key} must be positive")
-    for key in ["lr", "temperature"]:
+    for key in ["lr", "temperature", "skd_tikhonov"]:
         if not math.isfinite(getattr(args, key)) or getattr(args, key) <= 0:
             parser.error(f"--{key} must be finite and positive")
-    for key in ["weight_decay", "kd_weight", "early_stop_min_delta"]:
+    for key in ["weight_decay", "kd_weight", "ce_weight", "dist_beta", "dist_gamma",
+                "skd_instance_weight", "skd_direction_weight", "early_stop_min_delta"]:
         if not math.isfinite(getattr(args, key)) or getattr(args, key) < 0:
             parser.error(f"--{key} must be finite and nonnegative")
     for key in ["num_workers", "log_interval", "early_stop_patience", "early_stop_min_epochs"]:
@@ -340,7 +321,7 @@ def parse_args(argv=None):
 def main(argv=None):
     args = parse_args(argv)
     root = Path(args.dataset_root)
-    output = Path(args.output_dir) / f"{args.model}_fold{args.fold}_kd"
+    output = Path(args.output_dir) / f"{args.model}_fold{args.fold}_{args.method}"
     if (output / "log.csv").exists():
         raise FileExistsError(f"Run already exists: {output}; choose a new --output_dir")
     with (root / "classes.json").open(encoding="utf-8") as handle:
@@ -376,7 +357,11 @@ def main(argv=None):
     teacher.eval()
     teacher_classes = model_classes(teacher)
     shared_indices = build_shared_indices(classes, teacher_classes)
-    kd_loss = MaskedKDLoss(len(classes), shared_indices, args.temperature).to(device)
+    kd_loss = MaskedDistillationLoss(
+        len(classes), shared_indices, args.temperature, args.method,
+        args.dist_beta, args.dist_gamma, args.skd_mode, args.skd_tikhonov,
+        args.skd_instance_weight, args.skd_direction_weight,
+    ).to(device)
     model = build_model(args.model, len(classes), pretrained=not args.no_pretrained).to(device)
     teacher.to(device)
     parameters = sum(p.numel() for p in model.parameters())
@@ -432,6 +417,7 @@ def main(argv=None):
         raise ValueError("CSV book membership disagrees with book_splits.json")
     shared_train = sum(train_dataset.class_counts.get(i, 0) for i in shared_indices.tolist())
     valid_only = set(valid_dataset.class_counts) - set(train_dataset.class_counts)
+    print(f"Method: {args.method.upper()} (torchdistill); SKD mode: {args.skd_mode}", flush=True)
     print(f"Device: {device}; student={args.model}, Params={parameters / 1e6:.6f}M", flush=True)
     print(f"Classes: student={len(classes)}, teacher={len(teacher_classes)}, "
           f"extra={len(classes) - len(teacher_classes)}", flush=True)
@@ -461,14 +447,21 @@ def main(argv=None):
     early_stop = EarlyStopping(args.early_stop_patience, args.early_stop_min_delta,
                                args.early_stop_min_epochs)
     kd_metadata = {
-        "method": "masked_kd", "teacher_dir": str(teacher_path),
+        "method": args.method, "loss_library": "bundled torchdistill",
+        "loss_library_path": str(BASE_DIR / "torchdistill/torchdistill/losses/mid_level.py"),
+        "skd_mode": args.skd_mode if args.method == "skd" else None, "teacher_dir": str(teacher_path),
         "teacher_num_classes": len(teacher_classes), "teacher_classes": teacher_classes,
         "shared_indices": shared_indices.tolist(), "temperature": args.temperature,
         "kd_weight": args.kd_weight,
         "teacher_input_size": {"height": int(processor.size["height"]),
                                "width": int(processor.size["width"])},
         "teacher_frozen": True,
-        "kd_reduction": "T^2 * KL(teacher || student), mean over covered samples per batch",
+        "kd_reduction": "torchdistill objective on covered rows and teacher-ordered shared columns",
+        "loss_formula": "ce_weight * CE(all classes/samples) + kd_weight * distillation",
+        "single_covered_sample": "DIST intra and SKD direction skipped (undefined batch relation)",
+        "ce_weight": args.ce_weight, "dist_beta": args.dist_beta, "dist_gamma": args.dist_gamma,
+        "skd_instance_weight": args.skd_instance_weight,
+        "skd_direction_weight": args.skd_direction_weight, "skd_tikhonov": args.skd_tikhonov,
         "train_kd_loss_log_reduction": "batch-size-weighted mean of the per-batch masked KD objective",
     }
     output.mkdir(parents=True, exist_ok=True)
@@ -484,6 +477,7 @@ def main(argv=None):
               "train_top5", "train_samples", "train_shared_samples", "train_data_seconds",
               "train_step_seconds", "valid_loss", "valid_top1",
               "valid_top5", "early_stop_bad_epochs"]
+    fields += [f"train_{name}_loss" for name in COMPONENTS]
     with (output / "log.csv").open("w", newline="", encoding="utf-8") as handle:
         csv.DictWriter(handle, fieldnames=fields).writeheader()
     best_top1, best_epoch, stopped_early = -1.0, 0, False
@@ -491,7 +485,7 @@ def main(argv=None):
         metrics = train_one_epoch(
             model, teacher, train_loader, kd_loss, optimizer, device, scaler, args.kd_weight,
             args.teacher_batch_size, args.teacher_amp, args.max_train_batches, args.log_interval,
-            not args.no_progress, f"[{epoch:03d}/{args.epochs}] Train KD",
+            not args.no_progress, f"[{epoch:03d}/{args.epochs}] Train {args.method.upper()}", args.ce_weight,
         )
         valid_loss, valid_top1, valid_top5 = validate(
             model, valid_loader, torch.nn.CrossEntropyLoss(), device,
@@ -506,7 +500,7 @@ def main(argv=None):
             csv.DictWriter(handle, fieldnames=fields).writerow(row)
         print(f"[{epoch:03d}/{args.epochs}] LR={row['lr']:.6f} | "
               f"Train Loss={metrics['train_loss']:.4f} CE={metrics['train_ce_loss']:.4f} "
-              f"KD={metrics['train_kd_loss']:.4f} Top1={metrics['train_top1']:.2f} "
+              f"{args.method.upper()}={metrics['train_kd_loss']:.4f} Top1={metrics['train_top1']:.2f} "
               f"Top5={metrics['train_top5']:.2f} | Valid Loss={valid_loss:.4f} "
               f"Top1={valid_top1:.2f} Top5={valid_top5:.2f} | "
               f"shared={metrics['train_shared_samples']}/{metrics['train_samples']} | "
