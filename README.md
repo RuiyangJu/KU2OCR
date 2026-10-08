@@ -2,21 +2,26 @@
 > KU²「きょうく」(Kyōku): Kyoto University × Kuzushiji
 
 ## ① Character Detection
+
 ### Final Model Training
-We used the 5,409 page images (1,086,287 bounding-box annotations) provided by [CODH](https://codh.rois.ac.jp/char-shape) as training data, selecting **YOLOv12-L** and **189 epochs** to obtain the final model.
+
+We trained the final detection model using all 5,409 page images with 1,086,287 bounding-box annotations from [CODH](https://codh.rois.ac.jp/char-shape), adopting **YOLOv12-L** as the architecture and training for **189 epochs**.
 
 <details>
-<summary><b>Click to expand Character Detection details</b></summary>
-  
-### Dataset
-[CODH](https://codh.rois.ac.jp/char-shape) provides character-level annotations for character detection. 
-After removing unannotated negative samples from the original 6,151 document images, the dataset contains:
-* 44 Japanese historical books
-* 5,409 page images
-* 1,086,287 bounding-box annotations
+<summary><b>Click to expand model and epoch selection details</b></summary>
 
-### Five-fold Train/Validation Split
-The five-fold dataset (4.17 GB) for detection is available for download [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQCVqRt_5RsIQ4-e-p1SJBHtAQWQFBVyyCxahkeDEsOhZSk?e=C7jnSM).
+### Dataset
+
+[CODH](https://codh.rois.ac.jp/char-shape) provides character-level bounding-box annotations for Japanese historical documents.
+
+After excluding images without character-level annotations from the original 6,151 document images, the resulting dataset comprises:
+- 44 Japanese historical books
+- 5,409 page images
+- 1,086,287 bounding-box annotations
+
+### Five-fold Training/Validation Split
+
+The five-fold data splits for character detection (4.17 GB) are available for download [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQCVqRt_5RsIQ4-e-p1SJBHtAQWQFBVyyCxahkeDEsOhZSk?e=C7jnSM).
 
 | Fold | Train Books | Train Pages | Train BBoxes | Valid Books | Valid Pages | Valid BBoxes |
 |:--|--:|--:|--:|--:|--:|--:|
@@ -27,32 +32,36 @@ The five-fold dataset (4.17 GB) for detection is available for download [here](h
 | fold4 | 36 | 4,309 | 869,853 | 8 | 1,100 | 216,434 |
 
 ### Experiments
-We compared [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://github.com/wongkinyiu/yolov9), [YOLOv10](https://github.com/THU-MIG/yolov10), [YOLO11](https://github.com/ultralytics/yolo11), and [YOLOv12](https://github.com/sunsmarterjie/yolov12) across the five-fold experiments. 
+
+We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://github.com/wongkinyiu/yolov9), [YOLOv10](https://github.com/THU-MIG/yolov10), [YOLO11](https://github.com/ultralytics/yolo11), and [YOLOv12](https://github.com/sunsmarterjie/yolov12) using five-fold cross-validation.
 
 #### Five-fold Training
-```
-  cd detection
 
-  python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold0/data.yaml --name yolov8l_fold0
-  python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold1/data.yaml --name yolov8l_fold1
-  python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold2/data.yaml --name yolov8l_fold2
-  python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold3/data.yaml --name yolov8l_fold3
-  python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold4/data.yaml --name yolov8l_fold4
+```bash
+cd detection
+
+python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold0/data.yaml --name yolov8l_fold0
+python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold1/data.yaml --name yolov8l_fold1
+python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold2/data.yaml --name yolov8l_fold2
+python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold3/data.yaml --name yolov8l_fold3
+python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold4/data.yaml --name yolov8l_fold4
 ```
 
 #### Five-fold Validation
-```
-  cd detection
 
-  python valid.py --model runs/detect/yolov8l_fold0/weights/best.pt --data dataset/folds/fold0/data.yaml --name yolov8l_fold0_val
-  python valid.py --model runs/detect/yolov8l_fold1/weights/best.pt --data dataset/folds/fold1/data.yaml --name yolov8l_fold1_val
-  python valid.py --model runs/detect/yolov8l_fold2/weights/best.pt --data dataset/folds/fold2/data.yaml --name yolov8l_fold2_val
-  python valid.py --model runs/detect/yolov8l_fold3/weights/best.pt --data dataset/folds/fold3/data.yaml --name yolov8l_fold3_val
-  python valid.py --model runs/detect/yolov8l_fold4/weights/best.pt --data dataset/folds/fold4/data.yaml --name yolov8l_fold4_val
+```bash
+cd detection
+
+python valid.py --model runs/detect/yolov8l_fold0/weights/best.pt --data dataset/folds/fold0/data.yaml --name yolov8l_fold0_val
+python valid.py --model runs/detect/yolov8l_fold1/weights/best.pt --data dataset/folds/fold1/data.yaml --name yolov8l_fold1_val
+python valid.py --model runs/detect/yolov8l_fold2/weights/best.pt --data dataset/folds/fold2/data.yaml --name yolov8l_fold2_val
+python valid.py --model runs/detect/yolov8l_fold3/weights/best.pt --data dataset/folds/fold3/data.yaml --name yolov8l_fold3_val
+python valid.py --model runs/detect/yolov8l_fold4/weights/best.pt --data dataset/folds/fold4/data.yaml --name yolov8l_fold4_val
 ```
 
 ### Five-fold Results
-Based on the results, **YOLO11-L** was selected for its favorable balance between accuracy and model complexity.
+
+Based on the five-fold cross-validation results, **YOLOv12-L** was selected as the final detection architecture, achieving the highest mAP50–95 with relatively low computational complexity.
 
 | Model | Params (M) | FLOPs (G) | Precision (%) | Recall (%) | mAP<sub>50</sub> (%) | mAP<sub>50–95</sub> (%) |
 |:--|--:|--:|--:|--:|--:|--:|
@@ -60,7 +69,7 @@ Based on the results, **YOLO11-L** was selected for its favorable balance betwee
 | YOLOv9-C | 25.32 | 102.3 | 98.26 ± 0.49 | 98.02 ± 0.61 | 98.70 ± 0.56 | 87.96 ± 1.53 |
 | YOLOv10-L | 25.72 | 126.3 | 98.40 ± 0.39 | 94.76 ± 1.32 | 97.08 ± 0.49 | 87.18 ± 1.59 |
 | YOLO11-L | 25.28 | 86.6 | 98.28 ± 0.43 | 97.96 ± 0.67 | 98.74 ± 0.48 | 88.26 ± 1.43 |
-| YOLOv12-L | 26.39 | 82.1 | 98.16 ± 0.46 | 97.98 ± 0.71 | 98.70 ± 0.60 | 88.34 ± 1.45 |
+| **YOLOv12-L** | **26.39** | **82.1** | 98.16 ± 0.46 | 97.98 ± 0.71 | 98.70 ± 0.60 | **88.34 ± 1.45** |
 
 </details>
 
