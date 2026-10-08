@@ -10,7 +10,7 @@ We trained the final detection model on all 5,409 page images with 1,086,287 bou
 <details>
 <summary><b>Click to expand model and epoch selection details</b></summary>
 
-### Dataset
+### Data Source
 
 [CODH](https://codh.rois.ac.jp/char-shape) provides character-level bounding-box annotations for Japanese historical documents.
 
