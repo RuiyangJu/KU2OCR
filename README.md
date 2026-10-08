@@ -71,6 +71,15 @@ Based on the mAP50–95 values, **YOLOv12-L** was selected as the final detectio
 | YOLO11-L | 25.28 | 86.6 | 98.28 ± 0.43 | 97.96 ± 0.67 | 98.74 ± 0.48 | 88.26 ± 1.43 |
 | **YOLOv12-L** | **26.39** | **82.1** | 98.16 ± 0.46 | 97.98 ± 0.71 | 98.70 ± 0.60 | **88.34 ± 1.45** |
 
+### Epoch Selection
+
+  <p align="left">
+    <img src="images/Epoch_AP50.png" width="1024" title="details">
+  </p>
+  
+  <p align="left">
+    <img src="images/Epoch_AP50_95.png" width="1024" title="details">
+  </p>
 </details>
 
 ## ② Character Cropping
