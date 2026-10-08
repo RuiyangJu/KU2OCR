@@ -5,7 +5,7 @@
 
 ### Final Model Training
 
-We trained the final detection model using all 5,409 page images with 1,086,287 bounding-box annotations from [CODH](https://codh.rois.ac.jp/char-shape), adopting **YOLOv12-L** as the architecture and training for **121 epochs**.
+We trained the final detection model on all 5,409 page images with 1,086,287 bounding-box annotations from [CODH](https://codh.rois.ac.jp/char-shape), using **YOLOv12-L** for **121** epochs.
 
 <details>
 <summary><b>Click to expand model and epoch selection details</b></summary>
@@ -61,7 +61,7 @@ python valid.py --model runs/detect/yolov8l_fold4/weights/best.pt --data dataset
 
 ### Five-fold Results
 
-Based on the mAP50–95 values, **YOLOv12-L** was selected as the final detection architecture.
+Based on the mean validation AP<sub>50–95</sub> across the five folds, **YOLOv12-L** was selected as the final detection architecture.
 
 | Model | Params (M) | FLOPs (G) | Precision (%) | Recall (%) | AP<sub>50</sub> (%) | AP<sub>50–95</sub> (%) |
 |:--|--:|--:|--:|--:|--:|--:|
