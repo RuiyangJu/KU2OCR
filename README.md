@@ -69,7 +69,7 @@ Based on the mean validation AP<sub>50–95</sub> across the five folds, **YOLOv
 | YOLOv9-C | 25.32 | 102.3 | 98.26 ± 0.49 | 98.02 ± 0.61 | 98.70 ± 0.56 | 87.96 ± 1.53 |
 | YOLOv10-L | 25.72 | 126.3 | 98.40 ± 0.39 | 94.76 ± 1.32 | 97.08 ± 0.49 | 87.18 ± 1.59 |
 | YOLO11-L | 25.28 | 86.6 | 98.28 ± 0.43 | 97.96 ± 0.67 | 98.74 ± 0.48 | 88.26 ± 1.43 |
-| **YOLOv12-L** | **26.39** | **82.1** | 98.16 ± 0.46 | 97.98 ± 0.71 | 98.70 ± 0.60 | **88.34 ± 1.45** |
+| YOLOv12-L | 26.39 | 82.1 | 98.16 ± 0.46 | 97.98 ± 0.71 | 98.70 ± 0.60 | 88.34 ± 1.45 |
 
 ### Epoch Selection
 The final training duration was set to **121** epochs, corresponding to the peak mean validation AP<sub>50–95</sub> across the five folds.
