@@ -35,7 +35,7 @@ The five-fold data splits for character detection (4.17 GB) are available for do
 
 We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://github.com/wongkinyiu/yolov9), [YOLOv10](https://github.com/THU-MIG/yolov10), [YOLO11](https://github.com/ultralytics/yolo11), and [YOLOv12](https://github.com/sunsmarterjie/yolov12) using five-fold cross-validation.
 
-#### Five-fold Training
+#### Five-fold Training (YOLOv8-L as example)
 
 ```bash
 cd detection
@@ -47,7 +47,7 @@ python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/fo
 python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold4/data.yaml --name yolov8l_fold4
 ```
 
-#### Five-fold Validation
+#### Five-fold Validation (YOLOv8-L as example)
 
 ```bash
 cd detection
