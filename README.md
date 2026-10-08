@@ -84,7 +84,7 @@ The final training duration was set to **121** epochs, corresponding to the peak
 </details>
 
 ## ② Character Cropping
-### Run
+### Usage
 ```
   cd cropping
 
