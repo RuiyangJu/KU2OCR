@@ -51,7 +51,7 @@ We compared [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://gi
 ### Five-fold Results
 Based on the results, **YOLO11-L** was selected for its favorable balance between accuracy and model complexity.
 
-| Model | Params (M) | FLOPs (G) | Precision (%) | Recall (%) | mAP_<sub>50</sub> (%) | mAP_<sub>50–95</sub> (%) |
+| Model | Params (M) | FLOPs (G) | Precision (%) | Recall (%) | mAP<sub>50</sub> (%) | mAP<sub>50–95</sub> (%) |
 |:--|--:|--:|--:|--:|--:|--:|
 | YOLOv8-L | 43.61 | 164.8 | 98.26 ± 0.43 | 98.08 ± 0.61 | 98.72 ± 0.55 | 88.02 ± 1.59 |
 | YOLOv9-C | 25.32 | 102.3 | 98.26 ± 0.49 | 98.02 ± 0.61 | 98.70 ± 0.56 | 87.96 ± 1.53 |
