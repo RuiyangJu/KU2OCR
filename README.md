@@ -2,6 +2,9 @@
 > KU²「きょうく」(Kyōku): Kyoto University × Kuzushiji
 
 ## ① Character Detection
+### Final Model Training
+We used the 5,409 page images (1,086,287 bounding-box annotations) provided by [CODH](https://codh.rois.ac.jp/char-shape) as training data, selecting **YOLOv12-L** and **189 epochs** to obtain the final model.
+
 <details>
 <summary><b>Click to expand Character Detection details</b></summary>
   
@@ -24,7 +27,7 @@ The five-fold dataset (4.17 GB) for detection is available for download [here](h
 | fold4 | 36 | 4,309 | 869,853 | 8 | 1,100 | 216,434 |
 
 ### Experiments
-We compared [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://github.com/wongkinyiu/yolov9), [YOLOv10](https://github.com/THU-MIG/yolov10), [YOLO11](https://github.com/ultralytics/yolo11), and [YOLO12](https://github.com/sunsmarterjie/yolov12) across the five-fold experiments. 
+We compared [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://github.com/wongkinyiu/yolov9), [YOLOv10](https://github.com/THU-MIG/yolov10), [YOLO11](https://github.com/ultralytics/yolo11), and [YOLOv12](https://github.com/sunsmarterjie/yolov12) across the five-fold experiments. 
 
 #### Five-fold Training
 ```
