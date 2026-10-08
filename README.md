@@ -72,6 +72,7 @@ Based on the mAP50–95 values, **YOLOv12-L** was selected as the final detectio
 | **YOLOv12-L** | **26.39** | **82.1** | 98.16 ± 0.46 | 97.98 ± 0.71 | 98.70 ± 0.60 | **88.34 ± 1.45** |
 
 ### Epoch Selection
+Based on the mean Validation AP values, **Epoch 121** was selected as the final epoch.
 
   <p align="left">
     <img src="images/Epoch_AP50.png" width="1024" title="details">
