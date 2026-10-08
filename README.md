@@ -94,8 +94,8 @@ The final training duration was set to **121** epochs, corresponding to the peak
 </details>
   
 ## ③ Character Classification
+### Data Source
 
-### Dataset:
 [CODH](https://codh.rois.ac.jp/char-shape) provides pre-cropped character images for the character classification task, the dataset contains:
 * 44 Japanese historical books
 * 4,328 Unicode character classes
