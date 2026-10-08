@@ -63,7 +63,7 @@ python valid.py --model runs/detect/yolov8l_fold4/weights/best.pt --data dataset
 
 Based on the mAP50–95 values, **YOLOv12-L** was selected as the final detection architecture.
 
-| Model | Params (M) | FLOPs (G) | Precision (%) | Recall (%) | mAP<sub>50</sub> (%) | mAP<sub>50–95</sub> (%) |
+| Model | Params (M) | FLOPs (G) | Precision (%) | Recall (%) | AP<sub>50</sub> (%) | AP<sub>50–95</sub> (%) |
 |:--|--:|--:|--:|--:|--:|--:|
 | YOLOv8-L | 43.61 | 164.8 | 98.26 ± 0.43 | 98.08 ± 0.61 | 98.72 ± 0.55 | 88.02 ± 1.59 |
 | YOLOv9-C | 25.32 | 102.3 | 98.26 ± 0.49 | 98.02 ± 0.61 | 98.70 ± 0.56 | 87.96 ± 1.53 |
