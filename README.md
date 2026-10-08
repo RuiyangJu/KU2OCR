@@ -61,7 +61,7 @@ python valid.py --model runs/detect/yolov8l_fold4/weights/best.pt --data dataset
 
 ### Five-fold Results
 
-Based on the five-fold cross-validation results, **YOLOv12-L** was selected as the final detection architecture, achieving the highest mAP50–95 with relatively low computational complexity.
+Based on the mAP50–95 values, **YOLOv12-L** was selected as the final detection architecture.
 
 | Model | Params (M) | FLOPs (G) | Precision (%) | Recall (%) | mAP<sub>50</sub> (%) | mAP<sub>50–95</sub> (%) |
 |:--|--:|--:|--:|--:|--:|--:|
