@@ -5,7 +5,7 @@
 
 ### Final Model Training
 
-We trained the final detection model using all 5,409 page images with 1,086,287 bounding-box annotations from [CODH](https://codh.rois.ac.jp/char-shape), adopting **YOLOv12-L** as the architecture and training for **189 epochs**.
+We trained the final detection model using all 5,409 page images with 1,086,287 bounding-box annotations from [CODH](https://codh.rois.ac.jp/char-shape), adopting **YOLOv12-L** as the architecture and training for **121 epochs**.
 
 <details>
 <summary><b>Click to expand model and epoch selection details</b></summary>
