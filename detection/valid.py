@@ -21,7 +21,7 @@ model.val(
     imgsz=1280,
     batch=16,
     rect=True,
-    max_det=300,
+    max_det=1000,
     save_txt=True,
     save_conf=True,
     project=args.project,
