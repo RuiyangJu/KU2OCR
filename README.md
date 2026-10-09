@@ -73,7 +73,7 @@ We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://g
   done
 ```
 
-### Five-fold Results
+#### Five-fold Results
 
 Based on the mean validation AP<sub>50–95</sub> across the five folds, **YOLOv12-L** was selected as the final detection architecture.
 
@@ -152,7 +152,7 @@ We compared [ResNet](https://docs.pytorch.org/vision/0.27/models/resnet.html), [
   done
 ```
 
-### Five-fold Results
+#### Five-fold Results
 Based on the mean validation Top-1 Accuracy and FLOPs across the five folds, **EfficientNet-B0** was selected as the final classification architecture.
 
 | Model | Params (M) | FLOPs (M) | Train Top-1 | Train Top-5 | Valid Top-1 | Valid Top-5 |
@@ -164,6 +164,13 @@ Based on the mean validation Top-1 Accuracy and FLOPs across the five folds, **E
 ### Knowledge Distillation
 We trained **EfficientNet-B0** using three methods: [Cross-Entropy (CE)](https://docs.pytorch.org/docs/2.14/generated/torch.nn.CrossEntropyLoss.html), [Knowledge Distillation (KD)](https://docs.pytorch.org/tutorials/beginner/knowledge_distillation_tutorial.html), and [DIST](https://github.com/hunto/dist_kd). 
 All methods were evaluated using five-fold training/validation splits, and their performance was compared on the **out-of-distribution (OOD) validation set**.
+
+We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) framework for model training and validation.
+
+```
+  cd classification
+  git clone https://github.com/yoshitomo-matsubara/torchdistill.git
+```
 
 #### Five-fold Train (Knowledge Distillation)
 ```
@@ -207,7 +214,7 @@ All methods were evaluated using five-fold training/validation splits, and their
   done
 ```
 
-### OOD Results
+#### OOD Results
 
 | Model | Classes | Input Size | Params (M) | FLOPs (M) | Top-1 | Top-5 |
 |:--|--:|--:|--:|--:|--:|--:|
@@ -216,11 +223,3 @@ All methods were evaluated using five-fold training/validation splits, and their
 | ResNet-18 | 4,328 | 64×64 | 13.40 | 300.52 | 42.27 ± 0.37 | 60.76 ± 0.25 |
 | Metom (ViT) | 2,703	| 128×128 | 5.64 | 665.925 | 42.77 | 62.95 |
 * Notably, Params and FLOPs vary with the number of classes and the input image size.
-
-### Knowledge Distillation
-We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) framework for model training and validation.
-
-```
-  cd classification
-  git clone https://github.com/yoshitomo-matsubara/torchdistill.git
-```
