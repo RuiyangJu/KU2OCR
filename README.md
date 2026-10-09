@@ -5,7 +5,7 @@
 
 ### Final Model Training
 
-We trained the final detection model on all 5,409 page images with 1,086,287 bounding-box annotations from [CODH](https://codh.rois.ac.jp/char-shape), using **YOLOv12-L** for **121** epochs.
+We trained the final detection model on all 5,409 page images with 1,086,287 bounding-box annotations from [CODH](https://codh.rois.ac.jp/char-shape), using **YOLO11-L** for **177** epochs.
 
 <details>
 <summary><b>Click to expand model and epoch selection details</b></summary>
@@ -86,7 +86,7 @@ Based on the mean validation AP<sub>50–95</sub> across the five folds, **YOLO1
 | YOLOv12-L | 26.39 | 82.1 | 98.16 ± 0.46 | 97.98 ± 0.71 | 98.70 ± 0.60 | 88.34 ± 1.45 |
 
 ### Epoch Selection
-The final training duration was set to **121** epochs, corresponding to the peak mean validation AP<sub>50–95</sub> across the five folds.
+The final training duration was set to **117** epochs, corresponding to the peak mean validation AP<sub>50–95</sub> across the five folds.
 
   <p align="left">
     <img src="images/Epoch_AP50.png" width="1024" title="details">
