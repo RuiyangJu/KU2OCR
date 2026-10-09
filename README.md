@@ -134,25 +134,34 @@ The OOD Validation Set (1.98 G) for classification is available for download [he
 | 5,896 | 325,261 |
 
 ### Experiments
-We compared [ResNet](https://docs.pytorch.org/vision/0.27/models/resnet.html), [MobileNetV3](https://docs.pytorch.org/vision/0.27/models/mobilenetv3.html), and [EfficientNet](https://docs.pytorch.org/vision/0.27/models/efficientnet.html) using [Cross-Entropy (CE)](https://docs.pytorch.org/docs/2.14/generated/torch.nn.CrossEntropyLoss.html), [Knowledge Distillation (KD)](https://docs.pytorch.org/tutorials/beginner/knowledge_distillation_tutorial.html), and [DIST](https://github.com/hunto/dist_kd) across five-fold experiments.
+We compared [ResNet](https://docs.pytorch.org/vision/0.27/models/resnet.html), [MobileNetV3](https://docs.pytorch.org/vision/0.27/models/mobilenetv3.html), and [EfficientNet](https://docs.pytorch.org/vision/0.27/models/efficientnet.html) across five-fold experiments.
 
 #### Five-fold Train (Cross-Entropy)
 ```
   cd classification
 
-  python train_ce.py --dataset_root ./dataset --model resnet18 --fold 0 --epochs 100 --batch_size 128
-  python train_ce.py --dataset_root ./dataset --model mobilenet_v3_large --fold 0 --epochs 100 --batch_size 128
-  python train_ce.py --dataset_root ./dataset --model efficientnet_b0 --fold 0 --epochs 100 --batch_size 128
+  for model in resnet18 mobilenet_v3_large efficientnet_b0; do
+      for fold in 0 1 2 3 4; do
+          python train_ce.py \
+              --dataset_root ./dataset \
+              --model "$model" \
+              --fold "$fold" \
+              --epochs 100 \
+              --batch_size 128 || exit 1
+      done
+  done
 ```
 
 ### Five-fold Results
-Based on the results, **EfficientNet-B0** was selected for its favorable balance between accuracy and model complexity.
+Based on the mean validation Top-1 Accuracy and FLOPs across the five folds, **EfficientNet-B0** was selected as the final classification architecture.
 
 | Model | Params (M) | FLOPs (M) | Train Top-1 | Train Top-5 | Valid Top-1 | Valid Top-5 |
 |:--|--:|--:|--:|--:|--:|--:|
 | EfficientNet-B0| 9.55 | 75.01 | 99.97 ± 0.01 | 100.00 ± 0.00 | 92.65 ± 1.19 | 97.78 ± 0.51 |
 | MobileNetV3-Large| 9.75 | 51.26 | 99.99 ± 0.00 | 100.00 ± 0.00 | 92.22 ± 1.16 | 97.63 ± 0.49 |
 | ResNet-18 | 13.40 | 300.52 | 100.00 ± 0.01 | 100.00 ± 0.00 | 92.74 ± 1.09 | 97.78 ± 0.51 |
+
+[Cross-Entropy (CE)](https://docs.pytorch.org/docs/2.14/generated/torch.nn.CrossEntropyLoss.html), [Knowledge Distillation (KD)](https://docs.pytorch.org/tutorials/beginner/knowledge_distillation_tutorial.html), and [DIST](https://github.com/hunto/dist_kd)
 
 #### OOD Valid
 ```
