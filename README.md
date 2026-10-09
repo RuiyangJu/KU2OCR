@@ -163,6 +163,11 @@ Based on the mean validation Top-1 Accuracy and FLOPs across the five folds, **E
 
 [Cross-Entropy (CE)](https://docs.pytorch.org/docs/2.14/generated/torch.nn.CrossEntropyLoss.html), [Knowledge Distillation (KD)](https://docs.pytorch.org/tutorials/beginner/knowledge_distillation_tutorial.html), and [DIST](https://github.com/hunto/dist_kd)
 
+#### Five-fold Train (Knowledge Distillation)
+```
+  cd classification
+```
+
 #### OOD Valid
 ```
   cd classification
