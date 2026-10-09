@@ -53,7 +53,7 @@ We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://g
           python train.py \
               --model "ultralytics/cfg/models/${version}/${model}.yaml" \
               --data "dataset/folds/fold${fold}/data.yaml" \
-              --name "${model}_fold${fold}" || exit 1
+              --name "${model}_fold${fold}" 
       done
   done
 ```
@@ -68,7 +68,7 @@ We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://g
           python valid.py \
               --model "runs/detect/${model}_fold${fold}/weights/best.pt" \
               --data "dataset/folds/fold${fold}/data.yaml" \
-              --name "${model}_fold${fold}_val" || exit 1
+              --name "${model}_fold${fold}_val" 
       done
   done
 ```
@@ -147,7 +147,7 @@ We compared [ResNet](https://docs.pytorch.org/vision/0.27/models/resnet.html), [
               --model "$model" \
               --fold "$fold" \
               --epochs 100 \
-              --batch_size 128 || exit 1
+              --batch_size 128 
       done
   done
 ```
@@ -170,13 +170,13 @@ Based on the mean validation Top-1 Accuracy and FLOPs across the five folds, **E
   python build_packed_dataset.py \
       --dataset_root ./dataset \
       --output_dir ./dataset/packed_64 \
-      --image_size 64 --workers 16 || exit 1
+      --image_size 64 --workers 16 
   
   python build_packed_dataset.py \
       --dataset_root ./dataset \
       --output_dir ./dataset/packed_128_metom \
       --image_size 128 --stretch --resample bicubic \
-      --workers 16 || exit 1
+      --workers 16 
 
   for method in kd dist skd; do
       for fold in 0 1 2 3 4; do
@@ -185,7 +185,7 @@ Based on the mean validation Top-1 Accuracy and FLOPs across the five folds, **E
               --method "$method" \
               --fold "$fold" \
               --device cuda \
-              --data_backend packed || exit 1
+              --data_backend packed 
       done
   done
 ```
@@ -197,11 +197,11 @@ Based on the mean validation Top-1 Accuracy and FLOPs across the five folds, **E
   python test_metom.py --device cuda || exit 1
   
   for model in resnet18 mobilenet_v3_large efficientnet_b0; do
-      python test_ce.py --model "$model" || exit 1
+      python test_ce.py --model "$model" 
   done
   
   for method in kd dist skd; do
-      python test_kd.py --method "$method" || exit 1
+      python test_kd.py --method "$method" 
   done
 ```
 
