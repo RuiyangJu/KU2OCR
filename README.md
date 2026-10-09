@@ -35,21 +35,21 @@ The five-fold data splits for character detection (4.17 GB) are available for do
 
 We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://github.com/wongkinyiu/yolov9), [YOLOv10](https://github.com/THU-MIG/yolov10), [YOLO11](https://github.com/ultralytics/yolo11), and [YOLOv12](https://github.com/sunsmarterjie/yolov12) using five-fold cross-validation.
 
-#### Five-fold Training (YOLOv8-L as example)
+#### Five-fold Training
 
-```bash
+```
 cd detection
 
 python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold0/data.yaml --name yolov8l_fold0
-python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold1/data.yaml --name yolov8l_fold1
-python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold2/data.yaml --name yolov8l_fold2
-python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold3/data.yaml --name yolov8l_fold3
-python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold4/data.yaml --name yolov8l_fold4
+python train.py --model ultralytics/cfg/models/v9/yolov9c.yaml --data dataset/folds/fold0/data.yaml --name yolov9c_fold0
+python train.py --model ultralytics/cfg/models/v10/yolov10l.yaml --data dataset/folds/fold0/data.yaml --name yolov10l_fold0
+python train.py --model ultralytics/cfg/models/11/yolo11l.yaml --data dataset/folds/fold0/data.yaml --name yolo11l_fold0
+python train.py --model ultralytics/cfg/models/v12/yolov12l.yaml --data dataset/folds/fold0/data.yaml --name yolov12l_fold0
 ```
 
-#### Five-fold Validation (YOLOv8-L as example)
+#### Five-fold Validation
 
-```bash
+```
 cd detection
 
 python valid.py --model runs/detect/yolov8l_fold0/weights/best.pt --data dataset/folds/fold0/data.yaml --name yolov8l_fold0_val
