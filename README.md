@@ -40,11 +40,22 @@ We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://g
 ```
   cd detection
   
-  python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold0/data.yaml --name yolov8l_fold0
-  python train.py --model ultralytics/cfg/models/v9/yolov9c.yaml --data dataset/folds/fold0/data.yaml --name yolov9c_fold0
-  python train.py --model ultralytics/cfg/models/v10/yolov10l.yaml --data dataset/folds/fold0/data.yaml --name yolov10l_fold0
-  python train.py --model ultralytics/cfg/models/11/yolo11l.yaml --data dataset/folds/fold0/data.yaml --name yolo11l_fold0
-  python train.py --model ultralytics/cfg/models/v12/yolov12l.yaml --data dataset/folds/fold0/data.yaml --name yolov12l_fold0
+  for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
+      case "$model" in
+          yolov8l)  version=v8 ;;
+          yolov9c)  version=v9 ;;
+          yolov10l) version=v10 ;;
+          yolo11l)  version=11 ;;
+          yolov12l) version=v12 ;;
+      esac
+  
+      for fold in 0 1 2 3 4; do
+          python train.py \
+              --model "ultralytics/cfg/models/${version}/${model}.yaml" \
+              --data "dataset/folds/fold${fold}/data.yaml" \
+              --name "${model}_fold${fold}" || exit 1
+      done
+  done
 ```
 
 #### Five-fold Validation
