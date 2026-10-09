@@ -193,10 +193,16 @@ Based on the mean validation Top-1 Accuracy and FLOPs across the five folds, **E
 #### OOD Valid
 ```
   cd classification
-
-  python test_metom.py --device cuda --batch_size 128 --num_workers 8
-  python test_ce.py --model efficientnet_b0 --batch_size 512 --num_workers 8
-  python test_ce.py --model efficientnet_b0 --method kd --batch_size 512 --num_workers 8
+  
+  python test_metom.py --device cuda || exit 1
+  
+  for model in resnet18 mobilenet_v3_large efficientnet_b0; do
+      python test_ce.py --model "$model" || exit 1
+  done
+  
+  for method in kd dist skd; do
+      python test_kd.py --method "$method" || exit 1
+  done
 ```
 
 ### OOD Results
