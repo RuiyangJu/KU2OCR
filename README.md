@@ -38,25 +38,28 @@ We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://g
 #### Five-fold Training
 
 ```
-cd detection
-
-python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold0/data.yaml --name yolov8l_fold0
-python train.py --model ultralytics/cfg/models/v9/yolov9c.yaml --data dataset/folds/fold0/data.yaml --name yolov9c_fold0
-python train.py --model ultralytics/cfg/models/v10/yolov10l.yaml --data dataset/folds/fold0/data.yaml --name yolov10l_fold0
-python train.py --model ultralytics/cfg/models/11/yolo11l.yaml --data dataset/folds/fold0/data.yaml --name yolo11l_fold0
-python train.py --model ultralytics/cfg/models/v12/yolov12l.yaml --data dataset/folds/fold0/data.yaml --name yolov12l_fold0
+  cd detection
+  
+  python train.py --model ultralytics/cfg/models/v8/yolov8l.yaml --data dataset/folds/fold0/data.yaml --name yolov8l_fold0
+  python train.py --model ultralytics/cfg/models/v9/yolov9c.yaml --data dataset/folds/fold0/data.yaml --name yolov9c_fold0
+  python train.py --model ultralytics/cfg/models/v10/yolov10l.yaml --data dataset/folds/fold0/data.yaml --name yolov10l_fold0
+  python train.py --model ultralytics/cfg/models/11/yolo11l.yaml --data dataset/folds/fold0/data.yaml --name yolo11l_fold0
+  python train.py --model ultralytics/cfg/models/v12/yolov12l.yaml --data dataset/folds/fold0/data.yaml --name yolov12l_fold0
 ```
 
 #### Five-fold Validation
 
 ```
-cd detection
-
-python valid.py --model runs/detect/yolov8l_fold0/weights/best.pt --data dataset/folds/fold0/data.yaml --name yolov8l_fold0_val
-python valid.py --model runs/detect/yolov8l_fold1/weights/best.pt --data dataset/folds/fold1/data.yaml --name yolov8l_fold1_val
-python valid.py --model runs/detect/yolov8l_fold2/weights/best.pt --data dataset/folds/fold2/data.yaml --name yolov8l_fold2_val
-python valid.py --model runs/detect/yolov8l_fold3/weights/best.pt --data dataset/folds/fold3/data.yaml --name yolov8l_fold3_val
-python valid.py --model runs/detect/yolov8l_fold4/weights/best.pt --data dataset/folds/fold4/data.yaml --name yolov8l_fold4_val
+  cd detection
+  
+  for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
+      for fold in 0 1 2 3 4; do
+          python valid.py \
+              --model "runs/detect/${model}_fold${fold}/weights/best.pt" \
+              --data "dataset/folds/fold${fold}/data.yaml" \
+              --name "${model}_fold${fold}_val" || exit 1
+      done
+  done
 ```
 
 ### Five-fold Results
