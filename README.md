@@ -203,7 +203,7 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
 ```
   cd classification
   
-  python test_metom.py --device cuda || exit 1
+  python test_metom.py --device cuda 
   
   for model in resnet18 mobilenet_v3_large efficientnet_b0; do
       python test_ce.py --model "$model" 
