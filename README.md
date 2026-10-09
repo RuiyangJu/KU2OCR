@@ -161,7 +161,9 @@ Based on the mean validation Top-1 Accuracy and FLOPs across the five folds, **E
 | MobileNetV3-Large| 9.75 | 51.26 | 99.99 ± 0.00 | 100.00 ± 0.00 | 92.22 ± 1.16 | 97.63 ± 0.49 |
 | ResNet-18 | 13.40 | 300.52 | 100.00 ± 0.01 | 100.00 ± 0.00 | 92.74 ± 1.09 | 97.78 ± 0.51 |
 
-[Cross-Entropy (CE)](https://docs.pytorch.org/docs/2.14/generated/torch.nn.CrossEntropyLoss.html), [Knowledge Distillation (KD)](https://docs.pytorch.org/tutorials/beginner/knowledge_distillation_tutorial.html), and [DIST](https://github.com/hunto/dist_kd)
+### Knowledge Distillation
+We trained **EfficientNet-B0** using three methods: [Cross-Entropy (CE)](https://docs.pytorch.org/docs/2.14/generated/torch.nn.CrossEntropyLoss.html), [Knowledge Distillation (KD)](https://docs.pytorch.org/tutorials/beginner/knowledge_distillation_tutorial.html), and [DIST](https://github.com/hunto/dist_kd). 
+All methods were evaluated using five-fold training/validation splits, and their performance was compared on the **out-of-distribution (OOD) validation set**.
 
 #### Five-fold Train (Knowledge Distillation)
 ```
