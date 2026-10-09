@@ -166,6 +166,28 @@ Based on the mean validation Top-1 Accuracy and FLOPs across the five folds, **E
 #### Five-fold Train (Knowledge Distillation)
 ```
   cd classification
+
+  python build_packed_dataset.py \
+      --dataset_root ./dataset \
+      --output_dir ./dataset/packed_64 \
+      --image_size 64 --workers 16 || exit 1
+  
+  python build_packed_dataset.py \
+      --dataset_root ./dataset \
+      --output_dir ./dataset/packed_128_metom \
+      --image_size 128 --stretch --resample bicubic \
+      --workers 16 || exit 1
+
+  for method in kd dist skd; do
+      for fold in 0 1 2 3 4; do
+          python train_kd.py \
+              --model efficientnet_b0 \
+              --method "$method" \
+              --fold "$fold" \
+              --device cuda \
+              --data_backend packed || exit 1
+      done
+  done
 ```
 
 #### OOD Valid
