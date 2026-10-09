@@ -86,7 +86,7 @@ Based on the mean validation AP<sub>50–95</sub> across the five folds, **YOLO1
 | YOLOv12-L | 26.39 | 82.1 | 98.16 ± 0.46 | 97.98 ± 0.71 | 98.70 ± 0.60 | 88.34 ± 1.45 |
 
 ### Epoch Selection
-The final training duration was set to **117** epochs, corresponding to the peak mean validation AP<sub>50–95</sub> across the five folds.
+The final training duration was set to **177** epochs, corresponding to the peak mean validation AP<sub>50–95</sub> across the five folds.
 
   <p align="left">
     <img src="images/Epoch_AP50.png" width="1024" title="details">
