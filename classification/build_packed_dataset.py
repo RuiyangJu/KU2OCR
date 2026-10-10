@@ -1,4 +1,3 @@
-"""Build resumable uint8 RGB shards without changing character images or CSVs."""
 import argparse
 import csv
 import fcntl

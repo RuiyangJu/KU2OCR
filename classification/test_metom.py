@@ -1,8 +1,3 @@
-"""Evaluate METOM on all OOD images: Params, FLOPs, top-1 and top-5.
-
-From classification/: python test_metom.py --device cuda --batch_size 128
-Results: outputs/ood_test/metom/full/{results.csv,metom.json,summary.json}
-"""
 import argparse
 import csv
 import os

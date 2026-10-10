@@ -1,14 +1,3 @@
-"""Evaluate KD, DIST or SKD student checkpoints on OOD images.
-
-From classification/:
-    python test_kd.py --method kd --model efficientnet_b0 --device cuda
-    python test_kd.py --method dist --folds 0 1 --device cuda
-    python test_kd.py --checkpoint outputs/kd_fivefold/efficientnet_b0_fold0_skd/best.pth
-
-Uses the same all-sample OOD protocol as test_ce.py. Only the student is loaded;
-the teacher and distillation loss libraries are not needed for inference.
-"""
-
 import argparse
 import csv
 import math
@@ -26,7 +15,7 @@ from test_ce import (FLOPS_CONVENTION, OODDataset, evaluate,
 from train_ce import build_model, build_transforms
 
 
-METHODS = ("kd", "dist", "skd")
+METHODS = ("kd", "dist", "skd", "lskd", "dkd")
 
 
 def load_checkpoint(path, expected_method=None):

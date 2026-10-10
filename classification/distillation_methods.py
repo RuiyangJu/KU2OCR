@@ -1,8 +1,3 @@
-"""Partial-vocabulary adapters for the bundled torchdistill loss modules.
-
-The loss formulas live in classification/torchdistill, not in this adapter.
-Only covered GT rows and teacher-ordered student columns enter distillation.
-"""
 import math
 import sys
 from pathlib import Path

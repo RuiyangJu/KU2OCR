@@ -1,4 +1,3 @@
-"""Prepare one OOD test CSV with the checkpoint's class IDs; keep every sample."""
 import argparse
 import csv
 import hashlib

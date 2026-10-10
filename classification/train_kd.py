@@ -1,17 +1,3 @@
-"""Train a full-vocabulary student with CE and masked METOM distillation.
-
-From classification/:
-    python train_kd.py --model efficientnet_b0 --fold 0 --method skd --device cuda
-    python train_kd.py --model efficientnet_b0 --fold 0 --method lskd --device cuda
-    python train_kd.py --model efficientnet_b0 --fold 0 --method dkd --device cuda
-
-Uses paired packed caches when available, existing book folds, and native teacher preprocessing.
-Uses existing torchdistill KD/DIST/SKD, torchdistill LogitStdKDLoss (LSKD),
-and mdistiller dkd_loss (DKD).
-Only teacher-covered targets receive distillation; every target receives full-vocabulary CE.
-best.pth contains only the student model and is compatible with test_ce.py.
-"""
-
 import argparse
 import csv
 import json

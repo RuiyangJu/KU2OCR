@@ -1,4 +1,3 @@
-"""Evaluate train_ce.py checkpoints on OOD images and save complexity/accuracy metrics."""
 import argparse
 import csv
 import math

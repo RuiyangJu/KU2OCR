@@ -1,4 +1,3 @@
-"""Fixed-size RGB shards, shared local staging, and a map-style training dataset."""
 import fcntl
 import hashlib
 import json
