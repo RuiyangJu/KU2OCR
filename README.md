@@ -1,5 +1,5 @@
 # KU²OCR: Efficient OCR for Japanese Historical Books
-> KU²「きょうく」(Kyōku): Kyoto University × Kuzushiji
+> KU²OCR（きゆく / Kiyuku）: Kyoto University × Kuzushiji
 
 ## ① Character Detection
 
