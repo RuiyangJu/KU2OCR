@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Create deterministic 5-fold YOLO manifests grouped by book."""
-
 from __future__ import annotations
 
 import math

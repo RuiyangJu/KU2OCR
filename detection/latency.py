@@ -1,9 +1,3 @@
-"""Measure detector latency and PyTorch GPU memory on the same image split.
-
-Each checkpoint runs sequentially in a fresh process. See BENCHMARK.md for
-metric definitions, five-fold usage, and the distinction between val and predict.
-"""
-
 import argparse
 import csv
 import hashlib
