@@ -2,9 +2,12 @@
 
 From classification/:
     python train_kd.py --model efficientnet_b0 --fold 0 --method skd --device cuda
+    python train_kd.py --model efficientnet_b0 --fold 0 --method lskd --device cuda
+    python train_kd.py --model efficientnet_b0 --fold 0 --method dkd --device cuda
 
 Uses paired packed caches when available, existing book folds, and native teacher preprocessing.
-Uses bundled torchdistill KD, DIST or SKD (default SKD mode: code).
+Uses existing torchdistill KD/DIST/SKD, torchdistill LogitStdKDLoss (LSKD),
+and mdistiller dkd_loss (DKD).
 Only teacher-covered targets receive distillation; every target receives full-vocabulary CE.
 best.pth contains only the student model and is compatible with test_ce.py.
 """
@@ -23,6 +26,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import torch
+from torch import nn
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
 from torchvision import transforms
@@ -36,6 +40,9 @@ from distillation_methods import METHODS, COMPONENTS, MaskedDistillationLoss, Ma
 
 
 BASE_DIR = Path(__file__).absolute().parent
+EXTRA_METHODS = ("lskd", "dkd")
+METHOD_CHOICES = tuple(sorted(set(METHODS).union(EXTRA_METHODS)))
+ALL_COMPONENTS = tuple(dict.fromkeys((*COMPONENTS, *EXTRA_METHODS)))
 
 
 def loader_shm_reserve_bytes(args, teacher_size):
@@ -94,6 +101,118 @@ def build_shared_indices(classes, teacher_classes):
     ordered = sorted(teacher_classes, key=teacher_classes.__getitem__)
     return torch.tensor([classes[label] for label in ordered], dtype=torch.long)
 
+
+
+class MaskedExternalDistillationLoss(nn.Module):
+    """Add LSKD and DKD without changing the existing distillation_methods.py.
+
+    Student logits are over the full vocabulary, teacher logits over Metom's
+    smaller vocabulary. Student columns are selected in *teacher* class order;
+    only samples whose GT is covered by Metom receive distillation.
+
+    LSKD: use torchdistill.losses.mid_level.LogitStdKDLoss (KL-only output).
+    DKD:  call the original mdistiller.distillers.DKD.dkd_loss directly.
+    """
+
+    def __init__(self, num_classes, shared_indices, temperature, method,
+                 lskd_eps=1e-7, dkd_alpha=1.0, dkd_beta=8.0,
+                 dkd_warmup_epochs=20):
+        super().__init__()
+        if method not in EXTRA_METHODS:
+            raise ValueError(f"Unsupported external KD method: {method}")
+        if shared_indices.numel() < 2:
+            raise ValueError("LSKD / DKD require at least two teacher classes")
+        if shared_indices.ndim != 1 or shared_indices.unique().numel() != shared_indices.numel():
+            raise ValueError("shared_indices must contain distinct student class IDs")
+        if (shared_indices < 0).any() or (shared_indices >= num_classes).any():
+            raise ValueError("shared_indices contain an out-of-range student class ID")
+
+        self.method = method
+        self.temperature = float(temperature)
+        self.dkd_alpha = float(dkd_alpha)
+        self.dkd_beta = float(dkd_beta)
+        self.dkd_warmup_epochs = int(dkd_warmup_epochs)
+        self.epoch = 1
+        self.register_buffer("shared_indices", shared_indices.clone().long())
+
+        covered = torch.zeros(num_classes, dtype=torch.bool)
+        covered[shared_indices] = True
+        self.register_buffer("shared_lookup", covered)
+
+        # global student ID -> local Metom column index (-1 means uncovered).
+        local_lookup = torch.full((num_classes,), -1, dtype=torch.long)
+        local_lookup[shared_indices] = torch.arange(len(shared_indices))
+        self.register_buffer("student_to_teacher", local_lookup)
+
+        if method == "lskd":
+            try:
+                from torchdistill.losses.mid_level import LogitStdKDLoss
+            except ImportError as exc:
+                raise ImportError(
+                    "LSKD requires torchdistill with LogitStdKDLoss. "
+                    "Install/use your current bundled torchdistill version."
+                ) from exc
+            self.reference_loss = LogitStdKDLoss(
+                student_module_path=".", student_module_io="output",
+                teacher_module_path=".", teacher_module_io="output",
+                temperature=self.temperature, eps=lskd_eps,
+                alpha=0.0, beta=1.0, reduction="batchmean",
+            )
+        else:
+            try:
+                # Import the real loss function from the official mdistiller package.
+                from mdistiller.distillers.DKD import dkd_loss
+            except ImportError as exc:
+                raise ImportError(
+                    "DKD requires the official mdistiller package. "
+                    "Clone https://github.com/megvii-research/mdistiller "
+                    "and run `pip install -e ./mdistiller` from its parent directory."
+                ) from exc
+            self.reference_loss = dkd_loss
+
+    def set_epoch(self, epoch):
+        self.epoch = int(epoch)
+
+    def compute_loss(self, student_logits, teacher_logits, labels):
+        # The collator creates teacher pixels ONLY for covered GT targets,
+        # maintaining exactly their original order in each student batch.
+        covered_rows = self.shared_lookup[labels]
+        count = int(covered_rows.sum().item())
+        if teacher_logits.shape != (count, self.shared_indices.numel()):
+            raise ValueError(
+                f"Teacher logits shape {tuple(teacher_logits.shape)} must be "
+                f"({count}, {self.shared_indices.numel()}) after covered-row selection"
+            )
+        if not count:
+            zero = student_logits.float().sum() * 0.0
+            return zero, {self.method: zero}
+
+        # Compute KD outside autocast, with FP32 for numerical stability.
+        student_shared = student_logits[covered_rows].float().index_select(
+            1, self.shared_indices
+        )
+        teacher_shared = teacher_logits.float().detach()
+
+        if self.method == "lskd":
+            # torchdistill's LogitStdKDLoss with alpha=0 returns *unscaled*
+            # KL (batchmean); multiply T^2 here to match conventional KD.
+            io_s = {".": {"output": student_shared}}
+            io_t = {".": {"output": teacher_shared}}
+            loss = self.reference_loss(io_s, io_t) * (self.temperature ** 2)
+        else:
+            # mdistiller DKD needs local targets in the *teacher's* class order.
+            local_targets = self.student_to_teacher[labels[covered_rows]]
+            if (local_targets < 0).any():
+                raise RuntimeError("Uncovered label survived the DKD row mask")
+            loss = self.reference_loss(
+                student_shared, teacher_shared, local_targets,
+                self.dkd_alpha, self.dkd_beta, self.temperature,
+            )
+            # Match the original mdistiller DKD epoch warm-up mechanism.
+            if self.dkd_warmup_epochs:
+                loss = loss * min(self.epoch / self.dkd_warmup_epochs, 1.0)
+
+        return loss, {self.method: loss}
 
 
 class KDViews:
@@ -209,7 +328,7 @@ def train_one_epoch(model, teacher, loader, kd_loss, optimizer, device, scaler,
     teacher.eval()
     totals = dict(loss=0.0, ce=0.0, kd=0.0, samples=0, shared_samples=0, top1=0, top5=0,
                   data_seconds=0.0, step_seconds=0.0)
-    component_totals = {name: 0.0 for name in COMPONENTS}
+    component_totals = {name: 0.0 for name in ALL_COMPONENTS}
     batches = len(loader) if max_batches is None else min(len(loader), max_batches)
     with tqdm(total=batches, desc=progress_desc, unit="batch", dynamic_ncols=True,
               mininterval=1.0, disable=not show_progress) as progress:
@@ -324,7 +443,15 @@ def parse_args(argv=None):
                         help="No-grad teacher forward chunk size, independent of student batch size")
     parser.add_argument("--teacher_amp", action="store_true", help="FP16 teacher on CUDA; FP32 by default")
     parser.add_argument("--attn_implementation", choices=["sdpa", "eager"], default="sdpa")
-    parser.add_argument("--method", choices=METHODS, default="kd")
+    parser.add_argument("--method", choices=METHOD_CHOICES, default="kd")
+    parser.add_argument("--lskd_eps", type=float, default=1e-7,
+                        help="torchdistill LogitStdKDLoss numerical stabilizer")
+    parser.add_argument("--dkd_alpha", type=float, default=1.0,
+                        help="mdistiller DKD target-class term coefficient")
+    parser.add_argument("--dkd_beta", type=float, default=8.0,
+                        help="mdistiller DKD non-target term coefficient")
+    parser.add_argument("--dkd_warmup_epochs", type=int, default=20,
+                        help="DKD loss warmup; 0 disables warmup")
     parser.add_argument("--dist_beta", type=float, default=1.0)
     parser.add_argument("--dist_gamma", type=float, default=1.0)
     parser.add_argument("--skd_mode", choices=["paper", "code"], default="code",
@@ -350,14 +477,16 @@ def parse_args(argv=None):
     for key in ["max_train_batches", "max_valid_batches"]:
         if getattr(args, key) is not None and getattr(args, key) <= 0:
             parser.error(f"--{key} must be positive")
-    for key in ["lr", "temperature", "skd_tikhonov"]:
+    for key in ["lr", "temperature", "skd_tikhonov", "lskd_eps"]:
         if not math.isfinite(getattr(args, key)) or getattr(args, key) <= 0:
             parser.error(f"--{key} must be finite and positive")
     for key in ["weight_decay", "kd_weight", "ce_weight", "dist_beta", "dist_gamma", "shm_reserve_gb",
-                "skd_instance_weight", "skd_direction_weight", "early_stop_min_delta"]:
+                "skd_instance_weight", "skd_direction_weight", "early_stop_min_delta",
+                "dkd_alpha", "dkd_beta"]:
         if not math.isfinite(getattr(args, key)) or getattr(args, key) < 0:
             parser.error(f"--{key} must be finite and nonnegative")
-    for key in ["num_workers", "log_interval", "early_stop_patience", "early_stop_min_epochs"]:
+    for key in ["num_workers", "log_interval", "early_stop_patience", "early_stop_min_epochs",
+                "dkd_warmup_epochs"]:
         if getattr(args, key) < 0:
             parser.error(f"--{key} must be nonnegative")
     if args.teacher_amp and args.device == "cpu":
@@ -404,11 +533,19 @@ def main(argv=None):
     teacher.eval()
     teacher_classes = model_classes(teacher)
     shared_indices = build_shared_indices(classes, teacher_classes)
-    kd_loss = MaskedDistillationLoss(
-        len(classes), shared_indices, args.temperature, args.method,
-        args.dist_beta, args.dist_gamma, args.skd_mode, args.skd_tikhonov,
-        args.skd_instance_weight, args.skd_direction_weight,
-    ).to(device)
+    if args.method in EXTRA_METHODS:
+        kd_loss = MaskedExternalDistillationLoss(
+            len(classes), shared_indices, args.temperature, args.method,
+            lskd_eps=args.lskd_eps,
+            dkd_alpha=args.dkd_alpha, dkd_beta=args.dkd_beta,
+            dkd_warmup_epochs=args.dkd_warmup_epochs,
+        ).to(device)
+    else:
+        kd_loss = MaskedDistillationLoss(
+            len(classes), shared_indices, args.temperature, args.method,
+            args.dist_beta, args.dist_gamma, args.skd_mode, args.skd_tikhonov,
+            args.skd_instance_weight, args.skd_direction_weight,
+        ).to(device)
     model = build_model(args.model, len(classes), pretrained=not args.no_pretrained).to(device)
     teacher.to(device)
     parameters = sum(p.numel() for p in model.parameters())
@@ -470,7 +607,8 @@ def main(argv=None):
         raise ValueError("CSV book membership disagrees with book_splits.json")
     shared_train = sum(train_dataset.class_counts.get(i, 0) for i in shared_indices.tolist())
     valid_only = set(valid_dataset.class_counts) - set(train_dataset.class_counts)
-    print(f"Method: {args.method.upper()} (torchdistill); SKD mode: {args.skd_mode}", flush=True)
+    method_source = "mdistiller" if args.method == "dkd" else "torchdistill"
+    print(f"Method: {args.method.upper()} ({method_source}); SKD mode: {args.skd_mode}", flush=True)
     print(f"Device: {device}; student={args.model}, Params={parameters / 1e6:.6f}M", flush=True)
     print(f"Classes: student={len(classes)}, teacher={len(teacher_classes)}, "
           f"extra={len(classes) - len(teacher_classes)}", flush=True)
@@ -506,8 +644,13 @@ def main(argv=None):
     early_stop = EarlyStopping(args.early_stop_patience, args.early_stop_min_delta,
                                args.early_stop_min_epochs)
     kd_metadata = {
-        "method": args.method, "loss_library": "bundled torchdistill",
-        "loss_library_path": str(BASE_DIR / "torchdistill/torchdistill/losses/mid_level.py"),
+        "method": args.method,
+        "loss_library": method_source,
+        "loss_library_path": (
+            "mdistiller.distillers.DKD.dkd_loss" if args.method == "dkd"
+            else "torchdistill.losses.mid_level.LogitStdKDLoss" if args.method == "lskd"
+            else str(BASE_DIR / "torchdistill/torchdistill/losses/mid_level.py")
+        ),
         "skd_mode": args.skd_mode if args.method == "skd" else None, "teacher_dir": str(teacher_path),
         "teacher_num_classes": len(teacher_classes), "teacher_classes": teacher_classes,
         "shared_indices": shared_indices.tolist(), "temperature": args.temperature,
@@ -515,9 +658,14 @@ def main(argv=None):
         "teacher_input_size": {"height": int(processor.size["height"]),
                                "width": int(processor.size["width"])},
         "teacher_frozen": True,
-        "kd_reduction": "torchdistill objective on covered rows and teacher-ordered shared columns",
+        "kd_reduction": "distillation on covered rows and teacher-ordered shared columns",
         "loss_formula": "ce_weight * CE(all classes/samples) + kd_weight * distillation",
         "single_covered_sample": "DIST intra and SKD direction skipped (undefined batch relation)",
+        "lskd_applies_temperature_squared_outside_torchdistill": args.method == "lskd",
+        "lskd_eps": args.lskd_eps if args.method == "lskd" else None,
+        "dkd_alpha": args.dkd_alpha if args.method == "dkd" else None,
+        "dkd_beta": args.dkd_beta if args.method == "dkd" else None,
+        "dkd_warmup_epochs": args.dkd_warmup_epochs if args.method == "dkd" else None,
         "ce_weight": args.ce_weight, "dist_beta": args.dist_beta, "dist_gamma": args.dist_gamma,
         "skd_instance_weight": args.skd_instance_weight,
         "skd_direction_weight": args.skd_direction_weight, "skd_tikhonov": args.skd_tikhonov,
@@ -537,11 +685,13 @@ def main(argv=None):
               "train_top5", "train_samples", "train_shared_samples", "train_data_seconds",
               "train_step_seconds", "valid_loss", "valid_top1",
               "valid_top5", "early_stop_bad_epochs"]
-    fields += [f"train_{name}_loss" for name in COMPONENTS]
+    fields += [f"train_{name}_loss" for name in ALL_COMPONENTS]
     with (output / "log.csv").open("w", newline="", encoding="utf-8") as handle:
         csv.DictWriter(handle, fieldnames=fields).writeheader()
     best_top1, best_epoch, stopped_early = -1.0, 0, False
     for epoch in range(1, args.epochs + 1):
+        if args.method == "dkd":
+            kd_loss.set_epoch(epoch)
         metrics = train_one_epoch(
             model, teacher, train_loader, kd_loss, optimizer, device, scaler, args.kd_weight,
             args.teacher_batch_size, args.teacher_amp, args.max_train_batches, args.log_interval,
@@ -594,3 +744,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     main()
+
