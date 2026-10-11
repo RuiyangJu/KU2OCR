@@ -1,0 +1,5 @@
+path: /mnt/LSTA6/bay1/ju/KU2_OCR/detection/dataset
+train: /mnt/LSTA6/bay1/ju/KU2_OCR/end2end/detection/train_all.txt
+val: /mnt/LSTA6/bay1/ju/KU2_OCR/end2end/detection/train_all.txt
+names:
+  0: text
