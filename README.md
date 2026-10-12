@@ -195,7 +195,7 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
       --image_size 128 --stretch --resample bicubic \
       --workers 16 
 
-  for method in kd dist skd; do
+  for method in kd dkd dist lskd skd; do
       for fold in 0 1 2 3 4; do
           python train_kd.py \
               --model efficientnet_b0 \
@@ -214,11 +214,16 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
   python test_metom.py --device cuda 
   
   for model in resnet18 mobilenet_v3_large efficientnet_b0; do
-      python test_ce.py --model "$model" 
+      python test_ce.py \
+              --model "$model" 
   done
   
-  for method in kd dist skd; do
-      python test_kd.py --method "$method" 
+  for model in efficientnet_b0 mobilenet_v3_large resnet18; do
+      for method in kd dkd dist lskd skd; do
+          python test_kd.py \
+              --model "$model" \
+              --method "$method"
+      done
   done
 ```
 
