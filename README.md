@@ -247,7 +247,7 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
 
   for fold in 0 1 2 3 4; do
       python ju/adacc.py \
-          --input "ordering/dataset/folds/fold${fold}/val.txt" \
-          --output-dir "ordering/ju/results/fold${fold}"
+          --input "dataset/folds/fold${fold}/val.txt" \
+          --output-dir "ju/results/fold${fold}"
   done
 ```
