@@ -278,6 +278,13 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
           --checkpoint "lamb/runs/deep_ar/fold${fold}/best.pt" \
           --output "results/deep_ar/fold${fold}_predictions.jsonl"
   done
+
+  for fold in 0 1 2 3 4; do
+      python ours/ours.py \
+          --input "dataset/folds/fold${fold}/val.txt" \
+          --output-dir "results/ours/fold${fold}_texts" \
+          --order-output "results/ours/fold${fold}_predictions.jsonl" 
+  done
 ```
 
 #### Five-fold Evaluation
