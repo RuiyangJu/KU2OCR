@@ -306,4 +306,11 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
               --output "results/${method}/fold${fold}_evaluation.json"
       done
   done
+
+  for fold in 0 1 2 3 4; do
+      python evaluate.py \
+          --input "dataset/folds/fold${fold}/val.txt" \
+          --predictions "results/ours/fold${fold}_predictions.jsonl" \
+          --output "results/ours/fold${fold}_evaluation.json" 
+  done
 ```
