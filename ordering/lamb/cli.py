@@ -5,19 +5,17 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import torch
 from torch.utils.data import DataLoader
-from .utils.data import decode_page, check_page, gt_ids, load_pages, PageDataset, collate_pages
+from .utils.data import decode_page, check_page, load_pages, PageDataset, collate_pages
 from .methods.simple_rules import RuleConfig, normalize, simple_rules
 from .methods.adaptive_rules import adaptive_rules
 from .models.deep_ar import DeepAR, predict_batch
-from .utils.metrics import per_page, summary
-from .utils.training import add_train_args, train_main
 
 
 def add_common(p):
     p.add_argument('--input', required=True, help='Dataset directory, manifest CSV, fold TXT, page JSON, or legacy JSONL')
     p.add_argument('--dataset-root', help='Root for canonical annotation and image paths; inferred for the standard dataset layout')
     p.add_argument('--method', required=True, choices=('simple', 'adaptive', 'deep_ar'))
-    p.add_argument('--output', required=True, help='JSONL output predictions or evaluation')
+    p.add_argument('--output', required=True, help='JSONL output predictions; score with ordering/evaluate.py')
     p.add_argument('--checkpoint', help='Deep-AR .pt checkpoint')
     p.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
     p.add_argument('--fixed-distance', type=float, default=42., help='units in normalized 672 reference coordinate')
@@ -50,7 +48,7 @@ def _predict_rows(args):
         model = DeepAR(cfg['dim'], cfg['hidden'], cfg['heads'])
         model.load_state_dict(ckpt['model']); model.to(args.device).eval()
         ds = PageDataset(args.input, image_size=cfg['image_size'], shuffle=False,
-                         labelled=(args.command == 'evaluate'), dataset_root=args.dataset_root)
+                         labelled=False, dataset_root=args.dataset_root)
         loader = DataLoader(ds, batch_size=args.batch_size, shuffle=False, num_workers=0, collate_fn=collate_pages)
         for batch in loader:
             pred = predict_batch(model, batch, torch.device(args.device))
@@ -80,16 +78,14 @@ def _check_output_sources(outputs, sources, canonical_root=None):
             raise ValueError(f'Output must not overwrite dataset files: {output}')
         for source in sources:
             if source and _same_file(output, source):
-                raise ValueError(f'Prediction/metrics output must not overwrite a source file: {source}')
+                raise ValueError(f'Prediction output must not overwrite a source file: {source}')
 
 
-def run_prediction(args, evaluate=False):
-    per_book, pages, seen_pages = {}, [], set()
+def run_prediction(args):
+    """Publish only complete, structurally valid predictions, without GT scoring."""
+    seen_pages = set()
     out = Path(args.output)
-    report_path = Path(str(out) + '.metrics.json')
-    outputs = [out, report_path] if evaluate else [out]
-    if evaluate and _same_file(out, report_path):
-        raise ValueError('Prediction and metrics outputs must be different files')
+    outputs = [out]
     root = _canonical_root(args)
     _check_output_sources(outputs, [args.input, getattr(args, 'checkpoint', None)], root)
     if getattr(args, 'batch_size', 1) < 1:
@@ -104,44 +100,39 @@ def run_prediction(args, evaluate=False):
             for row, seq in _predict_rows(args):
                 _check_output_sources(outputs, [row.get('_annotation_path'), row.get('image_path')], root)
                 page_id = row.get('page_id')
-                if page_id is not None:
-                    if not str(page_id) or str(page_id) in seen_pages:
-                        raise ValueError(f'Duplicate or empty page_id in prediction input: {page_id!r}')
-                    seen_pages.add(str(page_id))
+                book_id = row.get('book_id')
+                if (isinstance(page_id, bool) or not isinstance(page_id, (str, int))
+                        or not str(page_id).strip()):
+                    raise ValueError('Prediction input needs a nonempty string/integer page_id')
+                if book_id is not None and (isinstance(book_id, bool) or not isinstance(book_id, (str, int))):
+                    raise ValueError('book_id must be a string/integer or null')
+                key = ('' if book_id is None else str(book_id), str(page_id))
+                if key in seen_pages:
+                    raise ValueError(f'Duplicate book_id/page_id in prediction input: {key}')
+                seen_pages.add(key)
+                candidates = {char.id for char in decode_page(row)}
+                if (not isinstance(seq, list) or any(not isinstance(cid, str) or not cid.strip() for cid in seq)
+                        or len(seq) != len(candidates) or set(seq) != candidates):
+                    raise ValueError(f'{key}: prediction must contain every candidate instance ID exactly once')
                 result = {'book_id': row.get('book_id'), 'page_id': page_id,
                           'method': args.method, 'predicted_order': seq}
-                if evaluate:
-                    metrics = per_page(gt_ids(decode_page(row, labelled=True)), seq)
-                    result['metrics'] = {key: value for key, value in metrics.items() if not key.startswith('_')}
-                    pages.append(metrics)
-                    book = str(row.get('book_id')) if row.get('book_id') is not None else 'unknown'
-                    per_book.setdefault(book, []).append(metrics)
                 stream.write(json.dumps(result, ensure_ascii=False) + '\n')
                 count += 1
         if not count:
             raise ValueError('Prediction input contains no pages')
-        if evaluate:
-            report = {'method': args.method, 'overall': summary(pages),
-                      'by_book': {book: summary(scores) for book, scores in sorted(per_book.items())}}
-            staged_report = Path(temporary) / 'metrics.json'
-            staged_report.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding='utf8')
         staged_out.replace(out)
-        if evaluate:
-            staged_report.replace(report_path)
     print(f'Wrote {count} pages: {out}')
-    if evaluate:
-        print(json.dumps(report['overall'], indent=2))
-        print('Metrics:', report_path)
 
 
 def main(argv=None):
+    # run.py imports this prediction engine without loading evaluation/training.
+    from .utils.training import add_train_args, train_main
     p = argparse.ArgumentParser(description='Paper-constrained Kuzushiji character ordering reconstruction')
     sub = p.add_subparsers(dest='command', required=True)
     pt = sub.add_parser('train', help='Train Deep-AR (section 3.4)')
     add_train_args(pt)
-    for action in ('predict','evaluate'):
-        q = sub.add_parser(action)
-        add_common(q)
+    prediction = sub.add_parser('predict', help='Write predictions only; score with ordering/evaluate.py')
+    add_common(prediction)
     val = sub.add_parser('validate', help='Validate canonical dataset/fold input or legacy JSONL')
     val.add_argument('--input', required=True)
     val.add_argument('--dataset-root')
@@ -149,7 +140,7 @@ def main(argv=None):
     val.add_argument('--need-image', action='store_true')
     args = p.parse_args(argv)
     if args.command == 'train': train_main(args)
-    elif args.command in ('predict','evaluate'): run_prediction(args, evaluate=(args.command=='evaluate'))
+    elif args.command == 'predict': run_prediction(args)
     elif args.command == 'validate':
         num = 0
         for row in load_pages(args.input, dataset_root=args.dataset_root):

@@ -10,7 +10,7 @@ import torch
 from torch.utils.data import DataLoader
 from .data import PageDataset, collate_pages, gt_ids, decode_page
 from ..models.deep_ar import DeepAR, predict_batch
-from .metrics import per_page
+from ...evaluate import score_page, summarise
 
 
 def set_seed(seed):
@@ -103,13 +103,16 @@ def run_epoch(model, loader, device, optimizer=None, grad_clip=0.0):
 
 @torch.no_grad()
 def evaluate_model(model, loader, device):
+    """Use the same page-macro NED as the standalone evaluator for selection."""
     scores = []
     for batch in loader:
         pred = predict_batch(model, batch, device)
         for sample, seq in zip(batch['samples'], pred):
             gt = gt_ids(decode_page(sample['row'], labelled=True))
-            scores.append(per_page(gt, seq))
-    return sum(s['accuracy'] for s in scores)/len(scores) if scores else 0.
+            scores.append(score_page(gt, seq))
+    if not scores:
+        return 0.
+    return summarise(scores, has_order_cer=False, has_e2e_cer=False)['macro_ned']
 
 
 def train_main(args):
