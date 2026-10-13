@@ -1,9 +1,3 @@
-"""Order vertical text by median-x columns, then top to bottom.
-
-This is a geometry-only clustering baseline, not the paper's Adaptive-Rules
-algorithm. It supports legacy classification JSON lists and canonical ordering
-annotations. IDs are output metadata; GT reading_order is never used to sort.
-"""
 from __future__ import annotations
 
 import argparse
@@ -16,7 +10,6 @@ from tempfile import TemporaryDirectory
 
 
 def _text_label(value) -> str:
-    # Legacy classifiers store top-k predictions; other producers store a string.
     if isinstance(value, list):
         if not value:
             raise ValueError("char predictions must not be empty")
@@ -80,8 +73,6 @@ def _rows(data, page_id):
 
 
 def _geometry_key(row):
-    # Ties must not depend on a GT-derived ID, character label or input order.
-    # Exact duplicate geometry cannot be disambiguated by geometry alone.
     return (row["cy"], -row["cx"], row["y"], row["x"], row["w"], row["h"])
 
 
@@ -101,8 +92,6 @@ def _median_center(items):
     if len(centers) % 2:
         return centers[middle]
     lower, upper = centers[middle - 1:middle + 1]
-    # Same-sign centers have a finite difference; opposite signs have a
-    # finite sum. Avoid the overflowing (lower + upper) / 2 midpoint.
     if lower >= 0 or upper <= 0:
         return lower + (upper - lower) / 2
     return (lower + upper) / 2
@@ -205,7 +194,6 @@ def main(args):
     order_output = Path(getattr(args, "order_output", None) or output_dir / "reading_order.jsonl").resolve()
     text_paths = [output_dir / f"{path.stem}.txt" for path in paths]
     protected = {source, *paths}
-    # Resolve symlinks and check inode identity to cover existing hard links.
     protected_inodes = {(path.stat().st_dev, path.stat().st_ino) for path in protected}
     canonical_root = _find_dataset_root(source)
     if canonical_root is None and getattr(args, "dataset_root", None):
@@ -226,8 +214,6 @@ def main(args):
             raise ValueError("Output file paths must not conflict with output directories")
     output_dir.mkdir(parents=True, exist_ok=True)
     order_output.parent.mkdir(parents=True, exist_ok=True)
-    # Validate and write temporary files first. Bad later pages must not truncate
-    # an existing JSONL or leave a mixture of old and new per-page text outputs.
     with TemporaryDirectory(prefix=".adacc-text-", dir=output_dir) as text_temp, \
             TemporaryDirectory(prefix=".adacc-order-", dir=order_output.parent) as order_temp:
         staged_order = Path(order_temp) / "reading_order.jsonl"
