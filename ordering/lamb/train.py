@@ -1,4 +1,3 @@
-"""Standalone Deep-AR training entry point. Run: python train.py --model deep_ar"""
 from __future__ import annotations
 import argparse
 import sys

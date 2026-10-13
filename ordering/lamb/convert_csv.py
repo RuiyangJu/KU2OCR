@@ -1,10 +1,3 @@
-"""Generic CODH-like coordinate CSV -> this repo's JSONL.
-
-Use --order-column 'Char ID' for the verified CODH source of this project.
-Both C-prefixed Char IDs and numeric order keys are converted to dense ranks.
-For other sources, verify the column semantics before selecting it.
-This script does not infer order from filenames or row order.
-"""
 from __future__ import annotations
 import argparse
 import csv

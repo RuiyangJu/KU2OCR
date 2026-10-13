@@ -1,4 +1,3 @@
-"""CLI for independent reproduction: validate / train / predict / evaluate."""
 from __future__ import annotations
 import argparse
 import json

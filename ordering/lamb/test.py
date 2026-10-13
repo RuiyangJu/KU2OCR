@@ -1,4 +1,3 @@
-"""Direct evaluator: python test.py --method simple|adaptive|deep_ar."""
 from __future__ import annotations
 import argparse
 import sys

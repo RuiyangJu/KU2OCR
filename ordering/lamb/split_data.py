@@ -1,4 +1,3 @@
-"""Reproducible page or book split; this is not the unpublished paper split."""
 from pathlib import Path
 import json
 import random

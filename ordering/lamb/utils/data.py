@@ -1,9 +1,3 @@
-"""Read canonical page data or legacy JSONL and batch unordered candidates.
-
-Character coordinates are original-image xyxy pixels internally. Canonical
-paths are relative to the dataset root; legacy JSONL images to the JSONL file.
-IDs and GT ranks are mapping metadata, not features.
-"""
 from __future__ import annotations
 
 import csv

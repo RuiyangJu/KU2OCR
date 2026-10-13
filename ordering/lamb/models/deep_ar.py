@@ -1,13 +1,3 @@
-"""Deep-AR network closely follows equations in section 3.4.
-
-Faithful architectural motifs: EfficientNet U-Net dense encoder, per-point
-image descriptors, permutation-equivariant attention over unordered points,
-GRU autoregressive state, Wo state projection, dot-product pointer softmax,
-teacher forcing, EOS, duplicate masking and greedy decoding.
-
-Architecture sizes, BOS/EOS embeddings, coordinate sampling and decoder widths
-were not specified in Lamb et al.; these are explicit reconstruction choices.
-"""
 from __future__ import annotations
 import torch
 from torch import nn

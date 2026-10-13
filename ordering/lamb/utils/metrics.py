@@ -1,4 +1,3 @@
-"""Sequence-permutation evaluation: Levenshtein accuracy and query recall."""
 from __future__ import annotations
 from collections import Counter
 

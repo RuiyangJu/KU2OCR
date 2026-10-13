@@ -1,17 +1,3 @@
-"""Geometry-only reconstructions of paper sections 3.1--3.3.
-
-The paper does not specify executable column searches or numeric thresholds.
-Here Simple-Rules uses a fixed Euclidean step threshold. Adaptive-Rules uses
-the page mean width and the minimum center-x distance to the current column.
-Its default accepts nearby characters; the apparently reversed inequality in
-section 3.3 remains available as an explicitly named, optional interpretation.
-
-The wider-parent/two-child search below approximates the paper's description
-of Warichu, not an unpublished author implementation. It reads the parent,
-then the right subcolumn, then the left subcolumn, before a wide continuation.
-IDs are output bookkeeping only, and GT order is never used. Exact duplicate
-geometry has no geometry-only tie breaker, so its input order is retained.
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass

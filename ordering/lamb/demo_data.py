@@ -1,4 +1,3 @@
-"""Create artificial pages to verify plumbing. NOT benchmark data."""
 from pathlib import Path
 import json
 from PIL import Image, ImageDraw

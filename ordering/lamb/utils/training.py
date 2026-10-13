@@ -1,4 +1,3 @@
-"""Paper's Deep-AR training recipe: 150 epochs, BS 12, 672^2, SGD .01/mom .9."""
 from __future__ import annotations
 import argparse
 import json
