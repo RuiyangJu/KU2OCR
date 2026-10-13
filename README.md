@@ -243,7 +243,12 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
 ## ④ Character Ordering
 #### Five-fold Train
 ```
-
+  for fold in 0 1 2 3 4; do
+      python lamb/train.py \
+          --train "dataset/folds/fold${fold}/train.txt" \
+          --no-val \
+          --output "runs/deep_ar/fold${fold}"
+  done
 ```
 
 #### Five-fold Run
