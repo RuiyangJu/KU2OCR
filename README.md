@@ -250,4 +250,13 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
           --input "dataset/folds/fold${fold}/val.txt" \
           --output-dir "ju/results/fold${fold}"
   done
+
+  for method in simple adaptive; do
+      for fold in 0 1 2 3 4; do
+          python test.py \
+              --method "$method" \
+              --input "dataset/folds/fold${fold}/val.txt" \
+              --output "results/${method}/fold${fold}.jsonl"
+      done
+  done
 ```
