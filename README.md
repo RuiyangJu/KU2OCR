@@ -263,6 +263,7 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
 
 #### Five-fold Evaluation
 ```
+  cd ordering
 
   for method in simple adaptive; do
       for fold in 0 1 2 3 4; do
