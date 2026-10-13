@@ -112,8 +112,11 @@ The final training duration was set to **177** epochs, corresponding to the peak
 ## ③ Character Classification
 ### Final Model Training
 Shared：2,703 类，使用 CE + SKD，严格按教师输出顺序对齐。
+
 Extra：4,078 类，仅使用 CE。已验证其 SKD 梯度为零。
+
 原类别编号保留，OOD 新增 2,453 类追加编号，总计 6,781 类、1,411,587 张图片。
+
 默认 EfficientNet-B0 + SKD，98 轮，不修改原 dataset。
 
 ### Data Source
