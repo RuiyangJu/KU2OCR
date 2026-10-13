@@ -74,7 +74,7 @@ def main():
                         help="Explicit best.pth files for one model/method; infer method when omitted.")
     parser.add_argument("--checkpoint_root", type=Path, default=BASE_DIR / "outputs/kd_fivefold")
     parser.add_argument("--method", type=str.lower, choices=METHODS,
-                        help="KD/DIST/SKD; defaults to kd for discovery, or checkpoint metadata.")
+                        help="KD/DKD/DIST/LSKD/SKD; defaults to kd for discovery, or checkpoint metadata.")
     parser.add_argument("--model", choices=["efficientnet_b0", "mobilenet_v3_large", "resnet18"],
                         default="efficientnet_b0", help="Used only for checkpoint discovery.")
     parser.add_argument("--folds", type=int, nargs="+", choices=range(5), default=list(range(5)))
