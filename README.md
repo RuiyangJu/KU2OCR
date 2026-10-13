@@ -247,7 +247,7 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
       python lamb/train.py \
           --train "dataset/folds/fold${fold}/train.txt" \
           --no-val \
-          --output "runs/deep_ar/fold${fold}"
+          --output "lamb/models/deep_ar/fold${fold}"
   done
 ```
 
