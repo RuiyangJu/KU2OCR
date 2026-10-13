@@ -275,7 +275,7 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
       python lamb/run.py \
           --method deep_ar \
           --input "dataset/folds/fold${fold}/val.txt" \
-          --checkpoint "lamb/runs/deep_ar/fold${fold}/last.pt" \
+          --checkpoint "lamb/runs/deep_ar/fold${fold}/best.pt" \
           --output "results/deep_ar/fold${fold}_predictions.jsonl"
   done
 ```
