@@ -247,7 +247,7 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
       python lamb/train.py \
           --train "dataset/folds/fold${fold}/train.txt" \
           --no-val \
-          --output "lamb/models/deep_ar/fold${fold}"
+          --output "lamb/runs/deep_ar/fold${fold}"
   done
 ```
 
@@ -269,6 +269,14 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
               --input "dataset/folds/fold${fold}/val.txt" \
               --output "results/${method}/fold${fold}_predictions.jsonl"
       done
+  done
+
+  for fold in 0 1 2 3 4; do
+      python lamb/run.py \
+          --method deep_ar \
+          --input "dataset/folds/fold${fold}/val.txt" \
+          --checkpoint "lamb/runs/deep_ar/fold${fold}/last.pt" \
+          --output "results/deep_ar/fold${fold}_predictions.jsonl"
   done
 ```
 
