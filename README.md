@@ -265,6 +265,13 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
 ```
   cd ordering
 
+  for fold in 0 1 2 3 4; do
+      python evaluate.py \
+          --input "dataset/folds/fold${fold}/val.txt" \
+          --predictions "results/adacc/fold${fold}_predictions.jsonl" \
+          --output "results/adacc/fold${fold}_evaluation.json" 
+  done
+
   for method in simple adaptive; do
       for fold in 0 1 2 3 4; do
           python evaluate.py \
