@@ -243,8 +243,10 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
 ## ④ Character Ordering
 #### Five-fold Evaluation
 ```
+  cd ordering
+
   for fold in 0 1 2 3 4; do
-      python ordering/ju/adacc.py \
+      python ju/adacc.py \
           --input "ordering/dataset/folds/fold${fold}/val.txt" \
           --output-dir "ordering/ju/results/fold${fold}"
   done
