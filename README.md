@@ -241,6 +241,11 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
 * Notably, Params and FLOPs vary with the number of classes and the input image size.
 
 ## ④ Character Ordering
+#### Five-fold Train
+```
+
+```
+
 #### Five-fold Run
 ```
   cd ordering
