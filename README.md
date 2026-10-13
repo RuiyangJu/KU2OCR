@@ -248,7 +248,8 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
   for fold in 0 1 2 3 4; do
       python ju/adacc.py \
           --input "dataset/folds/fold${fold}/val.txt" \
-          --output-dir "results/adacc/fold${fold}"
+          --output-dir "results/adacc/fold${fold}_texts" \
+          --order-output "results/adacc/fold${fold}_predictions.jsonl" 
   done
 
   for method in simple adaptive; do
