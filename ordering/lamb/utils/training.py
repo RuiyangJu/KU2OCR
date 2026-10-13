@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from torch.utils.data import DataLoader
+from tqdm import tqdm
 from .data import PageDataset, collate_pages, gt_ids, decode_page
 from ..models.deep_ar import DeepAR, predict_batch
 from ...evaluate import score_page, summarise
@@ -71,45 +72,53 @@ def _prepare_output(path):
     return output
 
 
-def run_epoch(model, loader, device, optimizer=None, grad_clip=0.0):
+def run_epoch(model, loader, device, optimizer=None, grad_clip=0.0, *, progress_desc=None):
     if not math.isfinite(grad_clip) or grad_clip < 0:
         raise ValueError('grad clip must be finite and nonnegative')
     model.train(optimizer is not None)
     loss_sum, count = 0., 0
-    for batch in loader:
-        im = batch['images'].to(device); xy = batch['xy'].to(device)
-        mask = batch['mask'].to(device); targets = batch['targets'].to(device)
-        with torch.set_grad_enabled(optimizer is not None):
-            if optimizer is not None:
-                optimizer.zero_grad(set_to_none=True)
-            loss = model.teacher_forced_loss(im, xy, mask, targets)
-            if not torch.isfinite(loss):
-                raise RuntimeError('Deep-AR produced a nonfinite loss')
-            if optimizer is not None:
-                loss.backward()
-                # A finite loss does not imply finite gradients. Refuse the
-                # update before SGD can corrupt parameters or momentum state.
-                torch.nn.utils.clip_grad_norm_(
-                    model.parameters(), grad_clip if grad_clip > 0 else float('inf'),
-                    error_if_nonfinite=True)
-                optimizer.step()
-        # teacher_forced_loss averages valid character decisions plus one EOS
-        # per page. Weight that same denominator across variable-length batches.
-        decisions = int(mask.sum()) + len(mask)
-        loss_sum += float(loss.detach()) * decisions
-        count += decisions
+    with tqdm(loader, desc=progress_desc, unit='batch', dynamic_ncols=True,
+              disable=progress_desc is None) as progress:
+        for batch in progress:
+            im = batch['images'].to(device); xy = batch['xy'].to(device)
+            mask = batch['mask'].to(device); targets = batch['targets'].to(device)
+            with torch.set_grad_enabled(optimizer is not None):
+                if optimizer is not None:
+                    optimizer.zero_grad(set_to_none=True)
+                loss = model.teacher_forced_loss(im, xy, mask, targets)
+                if not torch.isfinite(loss):
+                    raise RuntimeError('Deep-AR produced a nonfinite loss')
+                if optimizer is not None:
+                    loss.backward()
+                    # A finite loss does not imply finite gradients. Refuse the
+                    # update before SGD can corrupt parameters or momentum state.
+                    torch.nn.utils.clip_grad_norm_(
+                        model.parameters(), grad_clip if grad_clip > 0 else float('inf'),
+                        error_if_nonfinite=True)
+                    optimizer.step()
+            # teacher_forced_loss averages valid character decisions plus one EOS
+            # per page. Weight that same denominator across variable-length batches.
+            decisions = int(mask.sum()) + len(mask)
+            loss_sum += float(loss.detach()) * decisions
+            count += decisions
+            if progress_desc is not None:
+                progress.set_postfix(loss=f'{loss_sum / max(1, count):.6f}', refresh=False)
     return loss_sum / max(1, count)
 
 
 @torch.no_grad()
-def evaluate_model(model, loader, device):
+def evaluate_model(model, loader, device, *, progress_desc=None):
     """Use the same page-macro NED as the standalone evaluator for selection."""
     scores = []
-    for batch in loader:
-        pred = predict_batch(model, batch, device)
-        for sample, seq in zip(batch['samples'], pred):
-            gt = gt_ids(decode_page(sample['row'], labelled=True))
-            scores.append(score_page(gt, seq))
+    with tqdm(loader, desc=progress_desc, unit='batch', dynamic_ncols=True,
+              disable=progress_desc is None) as progress:
+        for batch in progress:
+            pred = predict_batch(model, batch, device)
+            for sample, seq in zip(batch['samples'], pred):
+                gt = gt_ids(decode_page(sample['row'], labelled=True))
+                scores.append(score_page(gt, seq))
+            if progress_desc is not None:
+                progress.set_postfix(pages=len(scores), refresh=False)
     if not scores:
         return 0.
     return summarise(scores, has_order_cer=False, has_e2e_cer=False)['macro_ned']
@@ -133,11 +142,14 @@ def train_main(args):
     model = DeepAR(args.dim, args.hidden, args.heads).to(device)
     opt = torch.optim.SGD(model.parameters(), lr=args.lr, momentum=args.momentum)
     best = -float('inf')
+    show_progress = not getattr(args, 'no_progress', False)
     for epoch in range(1, args.epochs+1):
         train_loader.dataset.set_epoch(epoch)
         tic = time.time()
-        train_loss = run_epoch(model, train_loader, device, opt, args.grad_clip)
-        val_acc = evaluate_model(model, val_loader, device) if val_loader else None
+        train_desc = f'Epoch {epoch}/{args.epochs} Train' if show_progress else None
+        val_desc = f'Epoch {epoch}/{args.epochs} Validation' if show_progress else None
+        train_loss = run_epoch(model, train_loader, device, opt, args.grad_clip, progress_desc=train_desc)
+        val_acc = evaluate_model(model, val_loader, device, progress_desc=val_desc) if val_loader else None
         record = {'epoch':epoch, 'train_loss':train_loss, 'val_macro_accuracy':val_acc,
                   'duration_sec':time.time()-tic}
         print(json.dumps(record), flush=True)
@@ -173,3 +185,4 @@ def add_train_args(p: argparse.ArgumentParser, *, default_train=None, default_va
     p.add_argument('--num-workers', type=int, default=4)
     p.add_argument('--grad-clip', type=float, default=0.)
     p.add_argument('--seed', type=int, default=42)
+    p.add_argument('--no-progress', action='store_true', help='Hide training and validation progress bars')
