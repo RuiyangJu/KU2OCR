@@ -253,7 +253,7 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
 
   for method in simple adaptive; do
       for fold in 0 1 2 3 4; do
-          python lamb/test.py \
+          python lamb/run.py \
               --method "$method" \
               --input "dataset/folds/fold${fold}/val.txt" \
               --output "lamb/results/${method}/fold${fold}.jsonl"
