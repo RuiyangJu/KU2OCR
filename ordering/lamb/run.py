@@ -23,7 +23,7 @@ def make_parser():
     parser.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
     parser.add_argument('--batch-size', type=int, default=1)
     parser.add_argument('--fixed-distance', type=float, default=42.0)
-    parser.add_argument('--reference-size', type=int, default=672)
+    parser.add_argument('--reference-size', type=int, default=640)
     parser.add_argument('--adaptive-interpretation', choices=('literal', 'same-column'), default='same-column')
     parser.add_argument('--warichu-overlap', type=float, default=0.55)
     return parser
