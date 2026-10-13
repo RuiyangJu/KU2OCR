@@ -1,4 +1,3 @@
-"""Run an ordering method and write predictions; use ordering/evaluate.py to score."""
 from __future__ import annotations
 import argparse
 import sys
