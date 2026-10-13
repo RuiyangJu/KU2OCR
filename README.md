@@ -253,7 +253,7 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
 
   for method in simple adaptive; do
       for fold in 0 1 2 3 4; do
-          python ordering/lamb/run.py \
+          python lamb/run.py \
               --method "$method" \
               --input "dataset/folds/fold${fold}/val.txt" \
               --output "results/${method}/fold${fold}_predictions.jsonl"
@@ -262,3 +262,14 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
 ```
 
 #### Five-fold Evaluation
+```
+
+  for method in simple adaptive; do
+      for fold in 0 1 2 3 4; do
+          python evaluate.py \
+              --input "dataset/folds/fold${fold}/val.txt" \
+              --predictions "results/${method}/fold${fold}_predictions.jsonl" \
+              --output "results/${method}/fold${fold}_evaluation.json"
+      done
+  done
+```
