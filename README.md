@@ -248,15 +248,15 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
   for fold in 0 1 2 3 4; do
       python ju/adacc.py \
           --input "dataset/folds/fold${fold}/val.txt" \
-          --output-dir "ju/results/fold${fold}"
+          --output-dir "results/adacc/fold${fold}"
   done
 
   for method in simple adaptive; do
       for fold in 0 1 2 3 4; do
-          python lamb/run.py \
+          python ordering/lamb/run.py \
               --method "$method" \
               --input "dataset/folds/fold${fold}/val.txt" \
-              --output "lamb/results/${method}/fold${fold}.jsonl"
+              --output "results/${method}/fold${fold}_predictions.jsonl"
       done
   done
 ```
