@@ -1,25 +1,3 @@
-"""Benchmark reading-order latency with the protocol in detection/latency.py.
-
-Examples (run from the repository root):
-    python ordering/latency.py --device cpu --max-pages 10 --runs 2 --warmup 2
-    python ordering/latency.py --methods ju lamb ours --device 0
-    python ordering/latency.py --methods ju lamb ours --lamb-methods simple adaptive --device cpu
-    python ordering/latency.py --input ordering/dataset/folds/fold1/val.txt \
-        --checkpoint ordering/lamb/runs/deep_ar/fold1/best.pt --device 0
-
-`lamb` expands to simple, adaptive and deep_ar unless --lamb-methods is set.
-Batch size is one page. Every method receives identical candidate IDs/boxes in
-the same order, without GT reading order or character labels. The output is an
-instance-ID permutation; text rendering, evaluation and result-file writes are
-outside timing. Annotation loading and image decoding are also excluded.
-Deep-AR includes image resizing, tensor preparation/device transfer, greedy
-decoding and nearest-neighbor reinsertion. Rule methods run on the CPU even
-when --device selects a GPU. Their inference_ms measures the sorting algorithm.
-Standard deviations are sample SDs of the mean latency of each complete run.
-Results use method-name directories. Each completed measurement appends one
-row to summary.csv; the detailed files hold the latest measurement per method.
-"""
-
 from __future__ import annotations
 
 import argparse
