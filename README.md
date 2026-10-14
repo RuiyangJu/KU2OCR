@@ -11,7 +11,7 @@ for fold in 0 1 2 3 4; do
       --batch 1 \
       --runs 1 \
       --warmup 20 \
-      --output "classification/outputs/latency_ood/fold${fold}" || break 2
+      --output "classification/outputs/latency_ood/fold${fold}"
   done
 done
 ```
