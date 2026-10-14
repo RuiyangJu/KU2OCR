@@ -7,6 +7,21 @@ for fold in 0 1 2 3 4; do
     --device 0 \
     --output "ordering/results/latency/fold${fold}" 
 done
+
+
+for fold in 0 1 2 3 4; do
+  python classification/latency.py \
+    --models "classification/outputs/ce_fivefold/resnet18_fold${fold}_ce/best.pth" \
+    --data classification/dataset_ood \
+    --split test \
+    --fold "$fold" \
+    --device 0 \
+    --precision fp16 \
+    --batch 1 \
+    --runs 1 \
+    --warmup 20 \
+    --output "classification/outputs/latency_ood/fold${fold}" 
+done
 ```
 
 # KU²OCR: Efficient OCR for Japanese Historical Books
