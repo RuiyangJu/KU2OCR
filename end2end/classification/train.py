@@ -1,10 +1,3 @@
-"""最终分类模型：EfficientNet-B0 + SKD，默认全量训练 98 epochs。
-
-直接运行：python /home/ju/data/KU2_OCR/end2end/classification/train.py
-数据/Unicode 检查：在命令后加 --dry-run（无需导入 PyTorch）。
-不修改原 dataset/dataset_ood；词表、清单、日志、权重均写入本目录。
-"""
-
 import argparse
 import csv
 import json
@@ -27,14 +20,13 @@ TEACHER_NUM_CLASSES = 2703
 
 
 def check_vocabulary(args, classes, report):
-    """无需加载模型，先依据本地 METOM 词表检查 shared/extra 分类。"""
     config = json.loads((args.teacher_dir / "config.json").read_text(encoding="utf-8"))
     teacher_classes = {canonical_unicode(label): index for index, label in enumerate(config["labels"])}
     if len(config["labels"]) != TEACHER_NUM_CLASSES or len(teacher_classes) != TEACHER_NUM_CLASSES:
-        raise ValueError("教师必须具有 2703 个不重复的 Unicode 类别。")
+        raise ValueError("The teacher must have 2703 unique Unicode classes.")
     missing = set(teacher_classes) - set(classes)
     if missing:
-        raise ValueError(f"教师词表中有字符不在全量训练映射中：{sorted(missing)[:10]}")
+        raise ValueError(f"Characters in the teacher vocabulary are missing from the full training mapping: {sorted(missing)[:10]}")
     counts = json.loads((args.output_dir / "class_counts.json").read_text(encoding="utf-8"))
     shared = {label: {**counts[label], "teacher_class_id": teacher_classes[label]}
               for label in teacher_classes}
@@ -46,16 +38,14 @@ def check_vocabulary(args, classes, report):
                   extra_samples=sum(item["id_samples"] + item["ood_samples"] for item in extra.values()),
                   shared_loss="CE + SKD", extra_loss="CE only")
     write_json(args.output_dir / "data_report.json", report)
-    print(f"shared={len(shared):,} 类：CE + SKD；extra={len(extra):,} 类：仅 CE", flush=True)
+    print(f"shared={len(shared):,} classes: CE + SKD; extra={len(extra):,} classes: CE only", flush=True)
     return teacher_classes
 
 
 class PairedImages:
-    """将相同样本顺序的两份只读 RGB 缓存交给原 KDViews。"""
-
     def __init__(self, student, teacher, transform):
         if len(student) != len(teacher):
-            raise ValueError("学生/教师缓存样本数不同。")
+            raise ValueError("Student and teacher caches have different sample counts.")
         self.student, self.teacher, self.transform = student, teacher, transform
 
     def __len__(self):
@@ -65,7 +55,7 @@ class PairedImages:
         image, label = self.student[index]
         teacher_image, teacher_label = self.teacher[index]
         if label != teacher_label:
-            raise ValueError("学生/教师缓存标签不一致。")
+            raise ValueError("Student and teacher cache labels do not match.")
         return self.transform((image, teacher_image)), label
 
 
@@ -100,39 +90,38 @@ def parse_args(argv=None):
     parser.add_argument("--skd_instance_weight", type=float, default=1.0)
     parser.add_argument("--skd_direction_weight", type=float, default=1.0)
     parser.add_argument("--data_backend", choices=["auto", "images", "packed"], default="auto",
-                        help="auto 只读复用 ID 的学生/教师缓存；OOD 读取原始图片")
+                        help="auto reuses ID student/teacher caches in read-only mode; OOD uses original images")
     parser.add_argument("--packed_root", type=Path)
     parser.add_argument("--teacher_packed_root", type=Path)
     parser.add_argument("--log_interval", type=int, default=100)
     parser.add_argument("--no_progress", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--verify_images", action="store_true", help="逐张检查图片路径，网络存储上可能较慢")
-    parser.add_argument("--max_train_batches", type=int, help="仅供少量 batch 冒烟测试，输出命名为 smoke_model.pth")
+    parser.add_argument("--verify_images", action="store_true", help="Check each image path; this may be slow on network storage")
+    parser.add_argument("--max_train_batches", type=int, help="Limit batches for a smoke test; save output as smoke_model.pth")
     args = parser.parse_args(argv)
     for key in ("epochs", "batch_size", "prefetch_factor", "cpu_threads", "image_size", "teacher_batch_size"):
         if getattr(args, key) <= 0:
-            parser.error(f"--{key} 必须为正整数。")
+            parser.error(f"--{key} must be a positive integer.")
     if args.num_workers < 0 or args.log_interval < 0:
-        parser.error("num_workers/log_interval 不能为负。")
+        parser.error("num_workers/log_interval must be nonnegative.")
     if args.max_train_batches is not None and args.max_train_batches <= 0:
-        parser.error("--max_train_batches 必须为正整数。")
+        parser.error("--max_train_batches must be a positive integer.")
     for key in ("lr", "temperature", "skd_tikhonov"):
         if not math.isfinite(getattr(args, key)) or getattr(args, key) <= 0:
-            parser.error(f"--{key} 必须为有限正数。")
+            parser.error(f"--{key} must be a finite positive number.")
     for key in ("weight_decay", "ce_weight", "kd_weight", "skd_instance_weight", "skd_direction_weight", "shm_reserve_gb"):
         if not math.isfinite(getattr(args, key)) or getattr(args, key) < 0:
-            parser.error(f"--{key} 必须为有限非负数。")
+            parser.error(f"--{key} must be a finite nonnegative number.")
     if args.ce_weight <= 0:
-        parser.error("--ce_weight 必须大于 0，确保教师词表外的新字符也能学习。")
+        parser.error("--ce_weight must be greater than 0 so that new characters outside the teacher vocabulary can also be learned.")
     if args.teacher_amp and args.device == "cpu":
-        parser.error("--teacher_amp 需要 CUDA。")
+        parser.error("--teacher_amp requires CUDA.")
     for key in ("dataset_root", "ood_root", "output_dir", "teacher_dir"):
         setattr(args, key, getattr(args, key).resolve())
     return args
 
 
 def export_inference_model(model, metadata, epoch, destination, image_size, square_pad):
-    """导出 app 所需的学生权重；不携带优化器或教师模型。"""
     import torch
 
     classes = metadata["classes"]
@@ -166,7 +155,6 @@ def export_inference_model(model, metadata, epoch, destination, image_size, squa
 
 
 def train(args, classes, report, run_dir, expected_teacher_classes):
-    # 所有附带缓存也放在最终模型目录，不写原始数据或原教师目录。
     os.environ["HF_MODULES_CACHE"] = str(args.output_dir / ".hf_modules")
     os.environ["HF_HOME"] = str(args.output_dir / ".hf_cache")
     sys.path.insert(0, str(CLASSIFICATION_DIR))
@@ -181,7 +169,7 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
     torch.set_num_threads(args.cpu_threads)
     available = torch.cuda.is_available() if args.device != "cpu" else False
     if args.device == "cuda" and not available:
-        raise RuntimeError("CUDA 不可用，请检查原训练环境和驱动。")
+        raise RuntimeError("CUDA is unavailable; check the original training environment and drivers.")
     device = torch.device("cuda" if available else "cpu")
     random.seed(args.seed)
     np.random.seed(args.seed % 2**32)
@@ -193,7 +181,7 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
     weights_cache = args.output_dir / "torch_cache"
     checkpoints = weights_cache / "checkpoints"
     checkpoints.mkdir(parents=True, exist_ok=True)
-    # 复用之前下载过的 ImageNet 权重，复制到新的输出目录。
+
     if not args.no_pretrained:
         for source in (CLASSIFICATION_DIR / "torch_cache/checkpoints").glob("efficientnet_b0*.pth"):
             destination = checkpoints / source.name
@@ -208,7 +196,7 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
         ))
     teacher_classes = kd.model_classes(teacher)
     if teacher_classes != expected_teacher_classes:
-        raise ValueError("加载后的教师输出顺序与已审核的 2703 类词表不一致。")
+        raise ValueError("The loaded teacher output order does not match the verified 2703-class vocabulary.")
     shared_indices = kd.build_shared_indices(classes, teacher_classes)
     teacher.requires_grad_(False).eval().to(device)
     kd_loss = kd.MaskedDistillationLoss(
@@ -228,24 +216,23 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
     use_packed = args.data_backend == "packed" or args.data_backend == "auto" and caches_exist
     if use_packed:
         if processor.size["width"] != teacher_size or int(processor.resample) != 3:
-            raise ValueError("原教师缓存要求正方形输入和 bicubic 预处理。")
+            raise ValueError("The original teacher cache requires square inputs and bicubic preprocessing.")
         student_manifest = load_manifest(packed_root, args.dataset_root, args.image_size, not args.stretch)
         teacher_manifest = load_manifest(teacher_root, args.dataset_root, teacher_size, False, "bicubic")
         for manifest in (student_manifest, teacher_manifest):
             if (manifest["num_classes"] != report["original_num_classes"]
                     or manifest["num_samples"] != report["id_samples"]):
-                raise ValueError("ID 缓存与原始数据/映射不一致。")
+                raise ValueError("The ID cache does not match the original data/mapping.")
         for key in ("source_sha256", "num_samples", "num_classes", "books"):
             if student_manifest[key] != teacher_manifest[key]:
-                raise ValueError(f"学生/教师缓存不一致：{key}")
+                raise ValueError(f"Student and teacher caches do not match: {key}")
         packed_datasets = []
         for path, manifest in ((packed_root, student_manifest), (teacher_root, teacher_manifest)):
             dataset = PackedKuzushijiDataset(path, manifest, 0, "train")
-            # 元数据行就是全量 ID 数据：覆盖原 train 和 valid，无需生成新 RGB 缓存。
             dataset.indices = np.arange(manifest["num_samples"], dtype=np.int64)
             packed_datasets.append(dataset)
         if not np.array_equal(packed_datasets[0].labels, packed_datasets[1].labels):
-            raise ValueError("学生/教师缓存标签不一致。")
+            raise ValueError("Student and teacher cache labels do not match.")
         id_dataset = PairedImages(*packed_datasets,
                                  kd.KDViews(args.image_size, not args.stretch, processor, preprocessed=True))
     else:
@@ -255,9 +242,8 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
                                    transform=raw_views, classes=classes)
     dataset = ConcatDataset([id_dataset, ood_dataset])
     if len(dataset) != report["total_samples"]:
-        raise ValueError("训练样本总数与数据检查报告不一致。")
+        raise ValueError("The total training sample count does not match the data validation report.")
 
-    # 复用原脚本的队列空间检查；这里不复制/改写原 packed 缓存。
     kd.check_loader_shm_space(kd.loader_shm_reserve_bytes(args, teacher_size))
     loader_options = dict(batch_size=args.batch_size, num_workers=args.num_workers,
                           pin_memory=device.type == "cuda", persistent_workers=args.num_workers > 0,
@@ -287,8 +273,8 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
     }
     run_dir.mkdir(parents=True, exist_ok=True)
     write_json(run_dir / "config.json", {**metadata, "data_report": report})
-    print(f"{MODEL} + {METHOD.upper()}；device={device}；epochs={args.epochs}；类别={len(classes):,}", flush=True)
-    print(f"教师类别={len(teacher_classes):,}；训练图片={len(dataset):,}；backend={metadata['data_backend_used']}", flush=True)
+    print(f"{MODEL} + {METHOD.upper()}; device={device}; epochs={args.epochs}; classes={len(classes):,}", flush=True)
+    print(f"Teacher classes={len(teacher_classes):,}; training images={len(dataset):,}; backend={metadata['data_backend_used']}", flush=True)
     fields = None
     for epoch in range(1, args.epochs + 1):
         metrics = kd.train_one_epoch(
@@ -307,7 +293,6 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
                 writer.writeheader()
             writer.writerow(row)
         scheduler.step()
-        # 每轮保存 last；固定训练到指定轮，不按验证指标挑选或提前停止。
         checkpoint = {**metadata, "epoch": epoch, "model_state_dict": model.state_dict(),
                       "optimizer_state_dict": optimizer.state_dict(),
                       "scheduler_state_dict": scheduler.state_dict(),
@@ -329,7 +314,7 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
         "validation_enabled": False, "early_stopping_enabled": False,
         "smoke_test": args.max_train_batches is not None, "final_model": str(args.output_dir / filename),
     })
-    print(f"最终权重：{args.output_dir / filename}", flush=True)
+    print(f"Final weights: {args.output_dir / filename}", flush=True)
 
 
 def main(argv=None):
@@ -337,11 +322,11 @@ def main(argv=None):
     suffix = "_smoke" if args.max_train_batches is not None else ""
     run_dir = args.output_dir / f"{MODEL}_skd_final_{args.epochs}epochs{suffix}"
     if not args.dry_run and (run_dir / "log.csv").exists():
-        raise FileExistsError(f"该训练已经有日志，请换 --output_dir：{run_dir}")
+        raise FileExistsError(f"Training logs already exist for this run; choose a different --output_dir: {run_dir}")
     classes, report = prepare_data(args.dataset_root, args.ood_root, args.output_dir, args.verify_images)
     teacher_classes = check_vocabulary(args, classes, report)
     if args.dry_run:
-        print("数据/Unicode 检查完成，未启动训练。", flush=True)
+        print("Data/Unicode checks completed; training was not started.", flush=True)
         return
     train(args, classes, report, run_dir, teacher_classes)
 

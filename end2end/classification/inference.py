@@ -1,11 +1,3 @@
-"""app 加载最终分类学生；只依赖 PyTorch、torchvision 和 Pillow。
-
-model, transform, labels = load_classifier("final_model.pth", device="cpu")
-with torch.inference_mode():
-    index = model(transform(character_crop).unsqueeze(0)).argmax(1).item()
-character = chr(int(labels[index][2:], 16))
-"""
-
 from pathlib import Path
 
 import torch
@@ -32,19 +24,19 @@ class RGB:
 
 
 def load_classifier(checkpoint_path, device="cpu"):
-    """返回 eval 模式的模型、预处理器和按输出列排序的 U+XXXX 标签。"""
+    """Return the model in eval mode, preprocessing transform, and U+XXXX labels in output-column order."""
     checkpoint = torch.load(Path(checkpoint_path), map_location="cpu", weights_only=True)
     if checkpoint.get("model_name") != "efficientnet_b0":
-        raise ValueError("预期 EfficientNet-B0 最终分类权重。")
+        raise ValueError("Expected final EfficientNet-B0 classifier weights.")
     classes = checkpoint["classes"]
     if (not isinstance(classes, dict) or not classes
             or any(type(index) is not int for index in classes.values())
             or sorted(classes.values()) != list(range(len(classes)))
             or checkpoint["num_classes"] != len(classes)):
-        raise ValueError("checkpoint 的 Unicode 映射无效。")
+        raise ValueError("Invalid Unicode mapping in the checkpoint.")
     labels = sorted(classes, key=classes.__getitem__)
     if checkpoint.get("index_to_unicode", labels) != labels:
-        raise ValueError("checkpoint 的正向/反向映射不一致。")
+        raise ValueError("The forward and reverse mappings in the checkpoint are inconsistent.")
     config = checkpoint["preprocessing"]
     steps = [RGB()]
     if config["square_pad"]:

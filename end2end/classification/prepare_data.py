@@ -1,5 +1,3 @@
-"""只读原始分类数据，将 ID train/valid 和 OOD 标签合并为最终训练输入。"""
-
 import csv
 import hashlib
 import json
@@ -10,18 +8,17 @@ from pathlib import Path
 
 
 def canonical_unicode(label):
-    """只规范编码写法，不做 NFKC/NFC，避免合并不同字符。支持补充平面。"""
     if not isinstance(label, str) or not label:
-        raise ValueError(f"无效 Unicode：{label!r}")
+        raise ValueError(f"Invalid Unicode: {label!r}")
     if len(label) == 1:
         codepoint = ord(label)
     else:
         match = re.fullmatch(r"U\+([0-9A-Fa-f]{4,6})", label.strip(), re.IGNORECASE)
         if not match:
-            raise ValueError(f"无效 Unicode：{label!r}")
+            raise ValueError(f"Invalid Unicode: {label!r}")
         codepoint = int(match[1], 16)
     if codepoint > 0x10FFFF or 0xD800 <= codepoint <= 0xDFFF:
-        raise ValueError(f"无效 Unicode 标量：{label!r}")
+        raise ValueError(f"Invalid Unicode scalar value: {label!r}")
     return f"U+{codepoint:04X}"
 
 
@@ -30,10 +27,10 @@ def load_classes(path):
     if (not isinstance(classes, dict) or not classes
             or any(type(value) is not int for value in classes.values())
             or sorted(classes.values()) != list(range(len(classes)))):
-        raise ValueError(f"类别编号必须从 0 开始连续且唯一：{path}")
+        raise ValueError(f"Class IDs must be unique and consecutive starting from 0: {path}")
     for label in classes:
         if canonical_unicode(label) != label:
-            raise ValueError(f"原映射的键必须采用规范 U+XXXX 写法：{label!r}")
+            raise ValueError(f"Keys in the original mapping must use canonical U+XXXX notation: {label!r}")
     return classes
 
 
@@ -60,16 +57,16 @@ def rows(path):
     with Path(path).open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream)
         if not {"image_path", "unicode"}.issubset(reader.fieldnames or []):
-            raise ValueError(f"CSV 缺少 image_path/unicode：{path}")
+            raise ValueError(f"CSV is missing image_path/unicode columns: {path}")
         for line, row in enumerate(reader, 2):
             image = row["image_path"]
             relative = Path(image)
             if not image or relative.is_absolute() or ".." in relative.parts:
-                raise ValueError(f"图片必须采用数据集内的相对路径：{path}:{line}: {image!r}")
+                raise ValueError(f"Image paths must be relative to and within the dataset: {path}:{line}: {image!r}")
             row["image_path"] = relative.as_posix()
             row["unicode"] = canonical_unicode(row["unicode"])
             if row.get("char") and canonical_unicode(row["char"]) != row["unicode"]:
-                raise ValueError(f"char 与 unicode 不一致：{path}:{line}")
+                raise ValueError(f"char and unicode do not match: {path}:{line}")
             yield row
 
 
@@ -77,13 +74,12 @@ def prepare_data(dataset_root, ood_root, output_dir, verify_images=False):
     root, ood, output = (Path(path).resolve() for path in (dataset_root, ood_root, output_dir))
     for source in (root, ood):
         if output == source or source in output.parents:
-            raise ValueError("输出目录不能位于原始 dataset/dataset_ood 内。")
+            raise ValueError("The output directory must not be inside the original dataset/dataset_ood directories.")
     classes = load_classes(root / "classes.json")
     old_classes = classes.copy()
     ood_mapping = ood / "classes.json"
     if ood_mapping.exists():
         ood_classes = load_classes(ood_mapping)
-        # OOD 可以使用另一套编号；交叉检查后仍统一按 Unicode 重映射。
     else:
         ood_classes = old_classes
 
@@ -94,26 +90,25 @@ def prepare_data(dataset_root, ood_root, output_dir, verify_images=False):
         path, label = row["image_path"], row["unicode"]
         class_id = int(row["class_id"])
         if old_classes.get(label) != class_id or path in metadata:
-            raise ValueError(f"ID metadata 中的映射错误或图片重复：{path}")
+            raise ValueError(f"Invalid mapping or duplicate image in ID metadata: {path}")
         metadata[path] = (class_id, row.get("book_id", ""))
         id_counts[label] += 1
     if not metadata:
-        raise ValueError("ID 数据为空。")
-
-    # 必须读原始 labels.csv：OOD 的旧 metadata/test.csv 含 -1，不能用于 CE。
+        raise ValueError("The ID dataset is empty.")
+    
     labels_csv = ood / "labels.csv"
     seen_ood = set()
     for row in rows(labels_csv):
         path, label = row["image_path"], row["unicode"]
         if path in seen_ood:
-            raise ValueError(f"OOD 图片重复：{path}")
+            raise ValueError(f"Duplicate OOD image: {path}")
         if row.get("class_id") not in (None, ""):
             if int(row["class_id"]) != ood_classes.get(label, -1):
-                raise ValueError(f"OOD 原编号与其 classes.json 不一致：{path}")
+                raise ValueError(f"The original OOD class ID does not match its classes.json: {path}")
         seen_ood.add(path)
         ood_counts[label] += 1
     if not seen_ood:
-        raise ValueError("OOD 数据为空。")
+        raise ValueError("The OOD dataset is empty.")
     del seen_ood
 
     new_labels = sorted(set(ood_counts) - set(old_classes), key=lambda label: int(label[2:], 16))
@@ -137,14 +132,14 @@ def prepare_data(dataset_root, ood_root, output_dir, verify_images=False):
                     expected = metadata.pop(path, None)
                     value = (int(row["class_id"]), row.get("book_id", ""))
                     if expected != value or old_classes.get(label) != value[0]:
-                        raise ValueError(f"ID 划分遗漏/重复，或标签与 metadata 不一致：{split_csv}: {path}")
+                        raise ValueError(f"Missing/duplicate ID split entry or label inconsistent with metadata: {split_csv}: {path}")
                     if verify_images and not (root / path).is_file():
                         raise FileNotFoundError(root / path)
                     writer.writerow({key: row.get(key, "") for key in fields})
                     count += 1
                 split_counts[split] = count
         if metadata:
-            raise ValueError(f"train+valid 未覆盖 metadata 的 {len(metadata)} 张图片。")
+            raise ValueError(f"train+valid does not cover {len(metadata)} images in metadata.")
         with temporary[1].open("w", encoding="utf-8", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=fields)
             writer.writeheader()
@@ -183,6 +178,6 @@ def prepare_data(dataset_root, ood_root, output_dir, verify_images=False):
     write_json(output / "new_unicode_classes.json", {
         label: {"class_id": classes[label], "samples": ood_counts[label]} for label in new_labels})
     write_json(output / "data_report.json", report)
-    print(f"ID train={split_counts['train']:,}，valid={split_counts['valid']:,}；OOD={report['ood_samples']:,}", flush=True)
-    print(f"全量训练={report['total_samples']:,}；类别 {len(old_classes):,} + {len(new_labels):,} = {len(classes):,}", flush=True)
+    print(f"ID train={split_counts['train']:,}, valid={split_counts['valid']:,}; OOD={report['ood_samples']:,}", flush=True)
+    print(f"Total training samples={report['total_samples']:,}; classes {len(old_classes):,} + {len(new_labels):,} = {len(classes):,}", flush=True)
     return classes, report
