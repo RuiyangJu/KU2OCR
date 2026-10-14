@@ -294,7 +294,7 @@ def parse_args():
     parser.add_argument("--device", default="0", help="Deep-AR CUDA index (e.g. 0 or cuda:0), or cpu; rules use CPU")
     parser.add_argument("--precision", choices=("fp16", "fp32"), default="fp32", help="Deep-AR precision")
     parser.add_argument("--batch", "--batch-size", type=int, choices=(1,), default=1)
-    parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--warmup", type=int, default=20, help="Warm-up pages before EACH complete run")
     parser.add_argument("--threads", type=int, default=1, help="Fixed CPU thread count")
     parser.add_argument("--seed", type=int, default=0)
