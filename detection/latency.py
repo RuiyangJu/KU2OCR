@@ -3,6 +3,7 @@ import csv
 import hashlib
 import json
 import platform
+import re
 import statistics
 import subprocess
 import sys
@@ -87,6 +88,36 @@ def write_csv(path, rows):
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
+
+
+def model_directory_name(name):
+    """Preserve model labels while keeping output inside its parent directory."""
+    directory = re.sub(r"[^\w.-]+", "_", name.strip()).strip("._")
+    if not directory:
+        raise ValueError(f"Model name cannot form an output directory: {name!r}")
+    return directory
+
+
+def append_summary(path, row):
+    """Create the CSV header once and append one completed measurement."""
+    import fcntl
+
+    with Path(path).open("a+", newline="", encoding="utf-8") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        handle.seek(0)
+        fields = next(csv.reader(handle), None)
+        if fields:
+            unexpected = set(row) - set(fields)
+            if unexpected:
+                raise ValueError(f"Existing summary CSV lacks columns {sorted(unexpected)}: {path}")
+        else:
+            fields = list(row)
+        handle.seek(0, 2)
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        if handle.tell() == 0:
+            writer.writeheader()
+        writer.writerow(row)
+        handle.flush()
 
 
 def square_predictor(base_predictor):
@@ -234,7 +265,7 @@ def benchmark_worker(job):
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--models", nargs="+", help="Checkpoint paths or NAME=PATH entries (local .pt files)")
+    parser.add_argument("--models", nargs="+", help="Local .pt checkpoints or NAME=PATH entries; NAME sets the output directory")
     parser.add_argument("--data", help="Detection dataset YAML; every model uses this same split")
     parser.add_argument("--split", choices=("val", "test", "train"), default="val")
     parser.add_argument("--dataset-root", help="Override dataset root, including old absolute paths in split lists")
@@ -249,7 +280,8 @@ def parse_args():
     parser.add_argument("--max-det", type=int, default=300)
     parser.add_argument("--threads", type=int, default=1, help="Fixed PyTorch/OpenCV CPU thread count")
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--output", default=str(Path(__file__).resolve().parent / "runs" / "benchmark"))
+    parser.add_argument("--output", default=str(Path(__file__).resolve().parent / "runs" / "benchmark"),
+                        help="Output root: model names as directories (latest details); append measurements to summary.csv")
     parser.add_argument("--dry-run", action="store_true", help="Resolve/check dataset and checkpoints without loading a model")
     parser.add_argument("--worker-job", help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -277,21 +309,31 @@ def main():
         benchmark_worker(json.loads(Path(args.worker_job).read_text(encoding="utf-8")))
         return
     images = collect_images(args.data, args.split, args.dataset_root)
-    jobs, names = [], set()
+    jobs, names, directories = [], set(), set()
     output = Path(args.output).resolve()
-    for index, entry in enumerate(args.models):
+    for entry in args.models:
         name, separator, checkpoint = entry.partition("=")
         if not separator:
-            checkpoint, name = name, Path(name).stem
+            checkpoint = name
+            path = Path(checkpoint)
+            if path.stem in {"best", "last"}:
+                run_directory = path.parent.parent if path.parent.name == "weights" else path.parent
+                name = run_directory.name
+            else:
+                name = path.stem
         if not name or name in names:
             raise ValueError(f"Model names must be non-empty and unique: {name}")
         names.add(name)
+        directory = model_directory_name(name)
+        if directory in directories:
+            raise ValueError(f"Model names map to the same output directory: {directory}")
+        directories.add(directory)
         model = Path(checkpoint).resolve()
         if not model.is_file() or model.suffix.lower() != ".pt":
             raise ValueError(f"Expected an existing .pt checkpoint: {model}. GPU memory here measures the PyTorch allocator.")
         job = {key: value for key, value in vars(args).items()
                if key not in {"models", "worker_job", "dry_run"}}
-        job.update(name=name, model=str(model), images=images, output=str(output / f"model_{index:02d}"))
+        job.update(name=name, model=str(model), images=images, output=str(output / directory))
         jobs.append(job)
     print(f"Protocol: {len(jobs)} models, {len(images)} images/model/run, "
           f"{args.runs} runs, {args.warmup} warm-ups/run, batch=1, "
@@ -312,7 +354,7 @@ def main():
             subprocess.run([sys.executable, str(Path(__file__).resolve()), "--worker-job", str(job_file)], check=True)
         result = json.loads((Path(job["output"]) / "result.json").read_text(encoding="utf-8"))
         summaries.append(result["summary"])
-        write_csv(output / "summary.csv", summaries)
+        append_summary(output / "summary.csv", result["summary"])
     for row in summaries:
         memory = f"{row['peak_allocated_mib']:.2f} MiB" if row["peak_allocated_mib"] is not None else "N/A"
         print(f"{row['method']}: latency {row['latency_mean_ms']:.3f} +/- {row['latency_std_ms']:.3f} ms/image; "
