@@ -1,20 +1,3 @@
-```
-for fold in 0 1 2 3 4; do
-  python classification/latency.py \
-    --models "classification/outputs/ce_fivefold/resnet18_fold${fold}_ce/best.pth" \
-    --method kd dkd dist lskd \
-    --data classification/dataset_ood \
-    --split test \
-    --fold "$fold" \
-    --device 0 \
-    --precision fp16 \
-    --batch 1 \
-    --runs 1 \
-    --warmup 20 \
-    --output "classification/outputs/latency_ood/fold${fold}" 
-done
-```
-
 # KU²OCR: Efficient OCR for Japanese Historical Books
   <p align="left">
     <img src="images/LOGO.png" width="1024" title="details">
