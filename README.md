@@ -1,6 +1,6 @@
 ```
 for fold in 0 1 2 3 4; do
-  for method in kd dkd dist lskd; do
+  for method in kd dkd dist lskd skd; do
     python classification/latency.py \
       --models "ResNet18-${method^^}=classification/outputs/kd_fivefold/resnet18_fold${fold}_${method}/best.pth" \
       --data classification/dataset_ood \
