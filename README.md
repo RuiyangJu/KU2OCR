@@ -1,3 +1,13 @@
+`
+for fold in 0 1 2 3 4; do
+  python ordering/latency.py \
+    --methods deep_ar \
+    --input "ordering/dataset/folds/fold${fold}/val.txt" \
+    --checkpoint "ordering/lamb/runs/deep_ar/fold${fold}/best.pt" \
+    --device 0 \
+    --output "ordering/results/latency/fold${fold}" 
+done
+`
 # KU²OCR: Efficient OCR for Japanese Historical Books
   <p align="left">
     <img src="images/LOGO.png" width="1024" title="details">
