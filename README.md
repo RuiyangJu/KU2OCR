@@ -298,7 +298,7 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
           --output "results/adacc/fold${fold}_evaluation.json" 
   done
 
-  for method in simple adaptive; do
+  for method in simple adaptive deep_ar; do
       for fold in 0 1 2 3 4; do
           python evaluate.py \
               --input "dataset/folds/fold${fold}/val.txt" \
