@@ -57,9 +57,11 @@ def parse_args(argv=None):
     parser.add_argument("--reference", type=Path)
     extra, forwarded = parser.parse_known_args(argv)
     if option_present(forwarded, ("-h", "--help")):
-        print("METOM latency following the unchanged latency.py worker; native METOM input is 128x128.\n"
+        print("METOM latency following the shared latency.py worker; native METOM input is 128x128.\n"
               "Extra options: --model-dir / --model_dir PATH (default: models/Metom);\n"
               "--reference PATH inherits measurement settings from a latency.py result.json.\n"
+              "Shared defaults: dataset_ood / test, device=auto, FP16 on CUDA, runs=1.\n"
+              "Output uses model names as directories; summary.csv appends each measurement.\n"
               "Student reference input can remain 64x64. Omit --imgsz for METOM.\n", flush=True)
     if extra.model_dir and option_present(forwarded, ("--models", "--checkpoint")):
         parser.error("Use either --model-dir or --models/--checkpoint")
@@ -188,21 +190,26 @@ def main(argv=None):
         return
     output = Path(args.output).expanduser().resolve()
     protocol_hash = hashlib.sha256(Path(latency.__file__).read_bytes()).hexdigest()
-    jobs, names = [], set()
-    for index, entry in enumerate(args.models):
+    jobs, names, directories = [], set(), set()
+    for entry in args.models:
         name, separator, model_dir = entry.partition("=")
         if not separator:
             model_dir, name = name, Path(name).name
         if not name or name in names:
             raise ValueError(f"Model names must be non-empty and unique: {name}")
         names.add(name)
+        directory = latency.model_directory_name(name)
+        if directory in directories:
+            raise ValueError(f"Model names map to the same output directory: {directory}")
+        directories.add(directory)
         model = Path(model_dir).expanduser().resolve()
         missing = [filename for filename in latency.METOM_FILES if not (model / filename).is_file()]
         if missing:
             raise FileNotFoundError(f"Incomplete local METOM directory {model}: {missing}")
-        job = {key: value for key, value in vars(args).items() if key not in {"models", "worker_job", "dry_run"}}
+        job = {key: value for key, value in vars(args).items()
+               if key not in {"models", "worker_job", "dry_run", "_precision_explicit"}}
         job.update(name=name, model=str(model), model_type="metom", protocol_source_sha256=protocol_hash,
-                   output=str(output / f"model_{index:02d}"), data=str(Path(args.data).expanduser().resolve()))
+                   output=str(output / directory), data=str(Path(args.data).expanduser().resolve()))
         if args.dataset_root:
             job["dataset_root"] = str(Path(args.dataset_root).expanduser().resolve())
         jobs.append(job)
@@ -216,7 +223,11 @@ def main(argv=None):
         raise ValueError("Reference measured image count differs")
     for job in jobs:
         job.update(images=images, total_images=total_images)
-    print(f"Protocol from unchanged latency.py: {len(jobs)} models, {len(images)}/{total_images} images/run, "
+    if not args.dry_run:
+        runtime = latency.resolve_runtime(args)
+        for job in jobs:
+            job.update(runtime)
+    print(f"Protocol from shared latency.py: {len(jobs)} models, {len(images)}/{total_images} images/run, "
           f"{args.runs} runs, {args.warmup} warm-ups/run, batch=1, {args.precision}, device={args.device}", flush=True)
     if hasattr(args, "reference_input_shape"):
         print(f"Task-level comparison: reference input {args.reference_input_shape}; METOM uses its official native processor", flush=True)
@@ -237,7 +248,7 @@ def main(argv=None):
             subprocess.run([sys.executable, str(Path(__file__).resolve()), "--worker-job", str(job_file)], check=True)
         result = json.loads((Path(job["output"]) / "result.json").read_text(encoding="utf-8"))
         summaries.append(result["summary"])
-        latency.write_csv(output / "summary.csv", summaries)
+        latency.append_summary(output / "summary.csv", result["summary"])
     for row in summaries:
         print(f"{row['name']}: latency {row['latency_mean_ms']:.3f} +/- {row['latency_std_ms']:.3f} ms/image; "
               f"input={row['imgsz']}x{row['imgsz']}", flush=True)

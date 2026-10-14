@@ -3,6 +3,7 @@ import csv
 import hashlib
 import json
 import platform
+import re
 import statistics
 import subprocess
 import sys
@@ -72,6 +73,36 @@ def write_csv(path, rows):
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
+
+
+def model_directory_name(name):
+    """Preserve model labels while keeping the output inside its parent directory."""
+    directory = re.sub(r"[^\w.-]+", "_", name.strip()).strip("._")
+    if not directory:
+        raise ValueError(f"Model name cannot form an output directory: {name!r}")
+    return directory
+
+
+def append_summary(path, row):
+    """Create the CSV header once and append one completed measurement."""
+    import fcntl
+
+    with Path(path).open("a+", newline="", encoding="utf-8") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        handle.seek(0)
+        fields = next(csv.reader(handle), None)
+        if fields:
+            unexpected = set(row) - set(fields)
+            if unexpected:
+                raise ValueError(f"Existing summary CSV lacks columns {sorted(unexpected)}: {path}")
+        else:
+            fields = list(row)
+        handle.seek(0, 2)
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        if handle.tell() == 0:
+            writer.writeheader()
+        writer.writerow(row)
+        handle.flush()
 
 
 def load_classifier(job):
@@ -278,38 +309,62 @@ def parse_args():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--models", "--checkpoint", nargs="+", help="Local .pth/.pt checkpoints or METOM directories; optionally NAME=PATH")
-    parser.add_argument("--data", help="Split CSV (image_path column), dataset directory with splits/, or image directory")
-    parser.add_argument("--split", choices=("val", "valid", "test", "train"), default="val")
+    parser.add_argument("--data", default=str(BASE_DIR / "dataset_ood"), help="Split CSV, dataset with splits/, or image directory; defaults to dataset_ood")
+    parser.add_argument("--split", choices=("val", "valid", "test", "train"), default="test")
     parser.add_argument("--fold", type=int, choices=range(5), default=0, help="Dataset split fold; every model uses this same split")
     parser.add_argument("--dataset-root", "--dataset_root", help="Root for relative image_path entries in CSVs")
-    parser.add_argument("--device", default="0", help="One CUDA index (e.g. 0 or cuda:0), or cpu")
+    parser.add_argument("--device", default="auto", help="auto: first visible CUDA GPU, otherwise CPU; or one CUDA index / cpu")
     parser.add_argument("--precision", choices=("fp16", "fp32"), default="fp16")
     parser.add_argument("--imgsz", type=int, help="Override student input size; defaults to each checkpoint's image_size")
     parser.add_argument("--batch", type=int, choices=(1,), default=1)
-    parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--warmup", type=int, default=20, help="Warm-up predictions before EACH full run")
     parser.add_argument("--threads", type=int, default=1, help="Fixed PyTorch CPU thread count")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--max-images", type=int, help="Smoke test: use only the first N sorted images")
     parser.add_argument("--attn-implementation", choices=("eager", "sdpa"), default="sdpa", help="METOM attention backend")
-    parser.add_argument("--output", default=str(BASE_DIR / "outputs" / "benchmark"))
+    parser.add_argument("--output", default=str(BASE_DIR / "outputs" / "benchmark"),
+                        help="Output root: model names as directories (latest details); append measurements to summary.csv")
     parser.add_argument("--dry-run", action="store_true", help="Check images/model paths without loading models or writing results")
     parser.add_argument("--worker-job", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.worker_job:
         return args
-    if not args.models or not args.data:
-        parser.error("--models and --data are required")
+    if not args.models:
+        parser.error("--models is required")
+    if not args.data:
+        parser.error("--data must not be empty")
     args.device = args.device.removeprefix("cuda:")
-    if args.device != "cpu" and not args.device.isdigit():
-        parser.error("--device must be a single CUDA index or cpu")
+    if args.device not in {"auto", "cpu"} and not args.device.isdigit():
+        parser.error("--device must be auto, a single CUDA index, or cpu")
     if args.device == "cpu" and args.precision != "fp32":
         parser.error("CPU measurements require --precision fp32")
     for key in ("runs", "warmup", "threads", "imgsz", "max_images"):
         value = getattr(args, key)
         if value is not None and value < 1:
             parser.error(f"--{key.replace('_', '-')} must be positive")
+    args._precision_explicit = any(token.split("=", 1)[0] == "--precision" for token in sys.argv[1:])
     return args
+
+
+def resolve_runtime(args):
+    """Resolve auto once for all jobs, without retaining a parent CUDA context."""
+    requested_device, requested_precision = args.device, args.precision
+    if args.device == "auto":
+        probe = subprocess.run(
+            [sys.executable, "-c", "import torch; print('0' if torch.cuda.is_available() else 'cpu')"],
+            capture_output=True, text=True, check=True,
+        )
+        args.device = probe.stdout.strip()
+        if args.device not in {"0", "cpu"}:
+            raise RuntimeError(f"Unexpected automatic device detection result: {args.device!r}")
+        if args.device == "cpu" and args.precision != "fp32":
+            if args._precision_explicit:
+                raise ValueError("No CUDA GPU available; explicit --precision fp16 requires CUDA. Use --precision fp32 for CPU.")
+            args.precision = "fp32"
+        print(f"Auto device: {'cuda:' + args.device if args.device != 'cpu' else 'cpu'}; precision={args.precision}", flush=True)
+    return {"device": args.device, "precision": args.precision,
+            "requested_device": requested_device, "requested_precision": requested_precision}
 
 
 def main():
@@ -317,10 +372,10 @@ def main():
     if args.worker_job:
         benchmark_worker(json.loads(Path(args.worker_job).read_text(encoding="utf-8")))
         return
-    jobs, names = [], set()
+    jobs, names, directories = [], set(), set()
     output = Path(args.output).expanduser().resolve()
     # Check every model path before traversing a potentially large image split.
-    for index, entry in enumerate(args.models):
+    for entry in args.models:
         name, separator, checkpoint = entry.partition("=")
         if not separator:
             checkpoint = name
@@ -329,6 +384,10 @@ def main():
         if not name or name in names:
             raise ValueError(f"Model names must be non-empty and unique; use NAME=PATH: {name}")
         names.add(name)
+        directory = model_directory_name(name)
+        if directory in directories:
+            raise ValueError(f"Model names map to the same output directory: {directory}")
+        directories.add(directory)
         model = Path(checkpoint).expanduser().resolve()
         if model.is_dir():
             missing = [filename for filename in METOM_FILES if not (model / filename).is_file()]
@@ -342,13 +401,17 @@ def main():
         else:
             raise ValueError(f"Expected an existing .pth/.pt student checkpoint or local METOM directory: {model}")
         job = {key: value for key, value in vars(args).items()
-               if key not in {"models", "worker_job", "dry_run"}}
+               if key not in {"models", "worker_job", "dry_run", "_precision_explicit"}}
         job.update(name=name, model=str(model), model_type=model_type,
-                   output=str(output / f"model_{index:02d}"))
+                   output=str(output / directory))
         jobs.append(job)
     images, total_images = collect_images(args.data, args.split, args.dataset_root, args.fold, args.max_images)
     for job in jobs:
         job.update(images=images, total_images=total_images)
+    if not args.dry_run:
+        runtime = resolve_runtime(args)
+        for job in jobs:
+            job.update(runtime)
     print(f"Protocol: {len(jobs)} models, {len(images)}/{total_images} images/model/run, "
           f"{args.runs} runs, {args.warmup} warm-ups/run, batch=1, "
           f"imgsz={args.imgsz or 'checkpoint/processor'}, {args.precision}, device={args.device}", flush=True)
@@ -370,7 +433,7 @@ def main():
             subprocess.run([sys.executable, str(Path(__file__).resolve()), "--worker-job", str(job_file)], check=True)
         result = json.loads((Path(job["output"]) / "result.json").read_text(encoding="utf-8"))
         summaries.append(result["summary"])
-        write_csv(output / "summary.csv", summaries)
+        append_summary(output / "summary.csv", result["summary"])
     for row in summaries:
         memory = f"{row['peak_allocated_mib']:.2f} MiB" if row["peak_allocated_mib"] is not None else "N/A"
         print(f"{row['name']} ({row['model']}/{row['method']}): "
