@@ -1,18 +1,3 @@
-r"""Benchmark classification latency with the protocol in detection/latency.py.
-
-Examples (run from the repository root):
-    python classification/latency.py --data classification/dataset --fold 0 \
-        --models CE=classification/outputs/ce_fivefold/resnet18_fold0_ce/best.pth \
-                 KD=classification/outputs/kd_fivefold/efficientnet_b0_fold0_kd/best.pth
-    python classification/latency.py --data classification/dataset_ood --split test \
-        --models METOM=classification/models/Metom --device cpu --precision fp32
-
-All entries use the same sorted images, batch=1, per-run warm-up and separate
-sequential worker processes. Decoding and disk I/O are outside the measurements.
-Students use their checkpoint's validation transforms; METOM uses its official
-local processor. FP16 means half weights and inputs, without autocast.
-"""
-
 import argparse
 import csv
 import hashlib
