@@ -1,17 +1,8 @@
 ```
 for fold in 0 1 2 3 4; do
-  python ordering/latency.py \
-    --methods deep_ar \
-    --input "ordering/dataset/folds/fold${fold}/val.txt" \
-    --checkpoint "ordering/lamb/runs/deep_ar/fold${fold}/best.pt" \
-    --device 0 \
-    --output "ordering/results/latency/fold${fold}" 
-done
-
-
-for fold in 0 1 2 3 4; do
   python classification/latency.py \
     --models "classification/outputs/ce_fivefold/resnet18_fold${fold}_ce/best.pth" \
+    --method kd dkd dist lskd \
     --data classification/dataset_ood \
     --split test \
     --fold "$fold" \
