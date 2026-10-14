@@ -1,4 +1,4 @@
-``
+```
 for fold in 0 1 2 3 4; do
   python ordering/latency.py \
     --methods deep_ar \
@@ -7,7 +7,7 @@ for fold in 0 1 2 3 4; do
     --device 0 \
     --output "ordering/results/latency/fold${fold}" 
 done
-``
+```
 
 # KU²OCR: Efficient OCR for Japanese Historical Books
   <p align="left">
