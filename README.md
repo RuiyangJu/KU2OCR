@@ -21,6 +21,13 @@ done
     <img src="images/LOGO.png" width="1024" title="details">
   </p>
 
+## End-to-end OCR
+### Character Detection
+
+### Character Classification
+
+### Reading Order Prediction
+
 ## ① Character Detection
 
 ### Final Model Training
@@ -274,7 +281,7 @@ The final training duration was set to **97** epochs, corresponding to the mean 
   
 </details>
 
-## ③ Character Ordering
+## ③ Reading Order Prediction
 #### Five-fold Train
 ```
   for fold in 0 1 2 3 4; do
