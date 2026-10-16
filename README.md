@@ -252,6 +252,22 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
 | Metom (ViT) | 2,703	| 128×128 | 5.64 | 665.925 | 42.77 | 62.95 |
 * Notably, Params and FLOPs vary with the number of classes and the input image size.
 
+### Epoch Selection
+The final training duration was set to **97** epochs, corresponding to the mean validation Top-1 Accuracy across the five folds.
+```
+  cd end2end/classification
+  
+  python train.py
+```
+
+  <p align="left">
+    <img src="images/Epoch_AP50.png" width="1024" title="details">
+  </p>
+  
+  <p align="left">
+    <img src="images/Epoch_AP50_95.png" width="1024" title="details">
+  </p>
+  
 </details>
 
 ## ③ Character Ordering
