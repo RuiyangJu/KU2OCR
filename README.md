@@ -261,11 +261,11 @@ The final training duration was set to **97** epochs, corresponding to the mean 
 ```
 
   <p align="left">
-    <img src="images/Epoch_AP50.png" width="1024" title="details">
+    <img src="images/Epoch_Top1.png" width="1024" title="details">
   </p>
   
   <p align="left">
-    <img src="images/Epoch_AP50_95.png" width="1024" title="details">
+    <img src="images/Epoch_AP50_Top5.png" width="1024" title="details">
   </p>
   
 </details>
