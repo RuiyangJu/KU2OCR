@@ -14,8 +14,9 @@ from prepare_data import canonical_unicode, prepare_data, write_json
 
 OUTPUT_DIR = Path(__file__).resolve().parent
 CLASSIFICATION_DIR = OUTPUT_DIR.parents[1] / "classification"
-MODEL = "efficientnet_b0"
-METHOD = "skd"
+MODEL = "resnet18"
+METHOD = "kd"
+LR_SCHEDULE_EPOCHS = 100  # Match the original train_kd.py experiments.
 TEACHER_NUM_CLASSES = 2703
 
 
@@ -33,12 +34,14 @@ def check_vocabulary(args, classes, report):
     extra = {label: counts[label] for label in classes if label not in teacher_classes}
     write_json(args.output_dir / "shared_classes.json", shared)
     write_json(args.output_dir / "extra_classes.json", extra)
-    report.update(shared_num_classes=len(shared), extra_num_classes=len(extra),
+    report.update(model_name=MODEL, method=METHOD, epochs=args.epochs,
+                  lr_schedule_epochs=LR_SCHEDULE_EPOCHS,
+                  shared_num_classes=len(shared), extra_num_classes=len(extra),
                   shared_samples=sum(item["id_samples"] + item["ood_samples"] for item in shared.values()),
                   extra_samples=sum(item["id_samples"] + item["ood_samples"] for item in extra.values()),
-                  shared_loss="CE + SKD", extra_loss="CE only")
+                  shared_loss="CE + KD", extra_loss="CE only")
     write_json(args.output_dir / "data_report.json", report)
-    print(f"shared={len(shared):,} classes: CE + SKD; extra={len(extra):,} classes: CE only", flush=True)
+    print(f"shared={len(shared):,} classes: CE + KD; extra={len(extra):,} classes: CE only", flush=True)
     return teacher_classes
 
 
@@ -64,7 +67,7 @@ def parse_args(argv=None):
     parser.add_argument("--dataset_root", type=Path, default=CLASSIFICATION_DIR / "dataset")
     parser.add_argument("--ood_root", type=Path, default=CLASSIFICATION_DIR / "dataset_ood")
     parser.add_argument("--output_dir", type=Path, default=OUTPUT_DIR)
-    parser.add_argument("--epochs", type=int, default=98)
+    parser.add_argument("--epochs", type=int, default=97)
     parser.add_argument("--batch_size", type=int, default=512)
     parser.add_argument("--num_workers", type=int, default=16)
     parser.add_argument("--prefetch_factor", type=int, default=1)
@@ -85,10 +88,6 @@ def parse_args(argv=None):
     parser.add_argument("--temperature", type=float, default=4.0)
     parser.add_argument("--ce_weight", type=float, default=1.0)
     parser.add_argument("--kd_weight", type=float, default=1.0)
-    parser.add_argument("--skd_mode", choices=["code", "paper"], default="code")
-    parser.add_argument("--skd_tikhonov", type=float, default=0.1)
-    parser.add_argument("--skd_instance_weight", type=float, default=1.0)
-    parser.add_argument("--skd_direction_weight", type=float, default=1.0)
     parser.add_argument("--data_backend", choices=["auto", "images", "packed"], default="auto",
                         help="auto reuses ID student/teacher caches in read-only mode; OOD uses original images")
     parser.add_argument("--packed_root", type=Path)
@@ -106,10 +105,10 @@ def parse_args(argv=None):
         parser.error("num_workers/log_interval must be nonnegative.")
     if args.max_train_batches is not None and args.max_train_batches <= 0:
         parser.error("--max_train_batches must be a positive integer.")
-    for key in ("lr", "temperature", "skd_tikhonov"):
+    for key in ("lr", "temperature"):
         if not math.isfinite(getattr(args, key)) or getattr(args, key) <= 0:
             parser.error(f"--{key} must be a finite positive number.")
-    for key in ("weight_decay", "ce_weight", "kd_weight", "skd_instance_weight", "skd_direction_weight", "shm_reserve_gb"):
+    for key in ("weight_decay", "ce_weight", "kd_weight", "shm_reserve_gb"):
         if not math.isfinite(getattr(args, key)) or getattr(args, key) < 0:
             parser.error(f"--{key} must be a finite nonnegative number.")
     if args.ce_weight <= 0:
@@ -133,8 +132,10 @@ def export_inference_model(model, metadata, epoch, destination, image_size, squa
         "model_state_dict": {key: value.detach().cpu() for key, value in model.state_dict().items()},
         "args": {"model": MODEL, "method": METHOD, "epochs": epoch,
                  "image_size": image_size, "stretch": not square_pad},
-        "kd": {"method": METHOD, "skd_mode": metadata["args"]["skd_mode"],
+        "kd": {"method": METHOD, "temperature": metadata["args"]["temperature"],
+               "ce_weight": metadata["args"]["ce_weight"], "kd_weight": metadata["args"]["kd_weight"],
                "teacher_num_classes": metadata["teacher_num_classes"]},
+        "lr_schedule_epochs": metadata["lr_schedule_epochs"],
         "preprocessing": {"color_mode": "RGB", "image_size": image_size,
                           "square_pad": square_pad, "padding_fill": 255,
                           "resize_interpolation": "bilinear",
@@ -143,7 +144,7 @@ def export_inference_model(model, metadata, epoch, destination, image_size, squa
         "validation_enabled": False, "smoke_test": metadata["smoke_test"],
         "shared_num_classes": metadata["shared_num_classes"],
         "extra_num_classes": metadata["extra_num_classes"],
-        "shared_loss": "CE + SKD", "extra_loss": "CE only",
+        "shared_loss": "CE + KD", "extra_loss": "CE only",
     }
     destination = Path(destination)
     temporary = destination.with_name(destination.name + ".tmp")
@@ -183,7 +184,7 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
     checkpoints.mkdir(parents=True, exist_ok=True)
 
     if not args.no_pretrained:
-        for source in (CLASSIFICATION_DIR / "torch_cache/checkpoints").glob("efficientnet_b0*.pth"):
+        for source in (CLASSIFICATION_DIR / "torch_cache/checkpoints").glob(f"{MODEL}*.pth"):
             destination = checkpoints / source.name
             if not destination.exists():
                 shutil.copy2(source, destination)
@@ -201,9 +202,6 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
     teacher.requires_grad_(False).eval().to(device)
     kd_loss = kd.MaskedDistillationLoss(
         len(classes), shared_indices, args.temperature, method=METHOD,
-        skd_mode=args.skd_mode, skd_tikhonov=args.skd_tikhonov,
-        skd_instance_weight=args.skd_instance_weight,
-        skd_direction_weight=args.skd_direction_weight,
     ).to(device)
     model = build_model(MODEL, len(classes), pretrained=not args.no_pretrained).to(device)
 
@@ -253,7 +251,8 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
     loader = DataLoader(dataset, shuffle=True, generator=torch.Generator().manual_seed(args.seed),
                         collate_fn=kd.KDCollator(processor, shared_indices, args.kd_weight > 0), **loader_options)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
+    # Stop after epoch 97 without compressing the original 100-epoch LR schedule.
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=LR_SCHEDULE_EPOCHS)
     scaler = torch.amp.GradScaler("cuda") if device.type == "cuda" else None
     serialized_args = {key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items()}
     metadata = {
@@ -265,15 +264,18 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
         "data_backend_used": "paired_packed_ID_and_original_OOD" if use_packed else "images",
         "training_samples": len(dataset), "validation_enabled": False,
         "shared_num_classes": len(teacher_classes), "extra_num_classes": len(classes) - len(teacher_classes),
-        "shared_loss": "CE + SKD", "extra_loss": "CE only",
+        "shared_loss": "CE + KD", "extra_loss": "CE only",
+        "lr_schedule_epochs": LR_SCHEDULE_EPOCHS,
         "smoke_test": args.max_train_batches is not None,
-        "loss_formula": "CE(all classes/samples) + masked SKD(teacher-covered rows/columns)",
-        "kd": {"method": METHOD, "skd_mode": args.skd_mode,
+        "loss_formula": "ce_weight * CE(all classes/samples) + kd_weight * T^2 * KL(teacher-covered rows/columns)",
+        "kd": {"method": METHOD, "temperature": args.temperature,
+               "ce_weight": args.ce_weight, "kd_weight": args.kd_weight,
                "teacher_num_classes": len(teacher_classes)},
     }
     run_dir.mkdir(parents=True, exist_ok=True)
     write_json(run_dir / "config.json", {**metadata, "data_report": report})
     print(f"{MODEL} + {METHOD.upper()}; device={device}; epochs={args.epochs}; classes={len(classes):,}", flush=True)
+    print(f"Cosine learning-rate schedule: T_max={LR_SCHEDULE_EPOCHS}; pretrained={not args.no_pretrained}", flush=True)
     print(f"Teacher classes={len(teacher_classes):,}; training images={len(dataset):,}; backend={metadata['data_backend_used']}", flush=True)
     fields = None
     for epoch in range(1, args.epochs + 1):
@@ -281,7 +283,7 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
             model, teacher, loader, kd_loss, optimizer, device, scaler,
             args.kd_weight, args.teacher_batch_size, teacher_amp=args.teacher_amp,
             max_batches=args.max_train_batches, log_interval=args.log_interval,
-            show_progress=not args.no_progress, progress_desc=f"[{epoch:03d}/{args.epochs}] Train SKD",
+            show_progress=not args.no_progress, progress_desc=f"[{epoch:03d}/{args.epochs}] Train {METHOD.upper()}",
             ce_weight=args.ce_weight,
         )
         current_lr = optimizer.param_groups[0]["lr"]
@@ -302,7 +304,7 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
         torch.save(checkpoint, temporary)
         os.replace(temporary, run_dir / "last.pth")
         print(f"[{epoch:03d}/{args.epochs}] Loss={metrics['train_loss']:.4f} "
-              f"CE={metrics['train_ce_loss']:.4f} SKD={metrics['train_kd_loss']:.4f} "
+              f"CE={metrics['train_ce_loss']:.4f} KD={metrics['train_kd_loss']:.4f} "
               f"Top1={metrics['train_top1']:.2f}% Top5={metrics['train_top5']:.2f}%", flush=True)
 
     filename = "smoke_model.pth" if args.max_train_batches is not None else "final_model.pth"
@@ -310,6 +312,7 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
                            args.image_size, not args.stretch)
     write_json(run_dir / "training_summary.json", {
         "epochs_completed": args.epochs, "model_name": MODEL, "method": METHOD,
+        "lr_schedule_epochs": LR_SCHEDULE_EPOCHS,
         "num_classes": len(classes), "training_samples": len(dataset),
         "validation_enabled": False, "early_stopping_enabled": False,
         "smoke_test": args.max_train_batches is not None, "final_model": str(args.output_dir / filename),
@@ -320,7 +323,7 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
 def main(argv=None):
     args = parse_args(argv)
     suffix = "_smoke" if args.max_train_batches is not None else ""
-    run_dir = args.output_dir / f"{MODEL}_skd_final_{args.epochs}epochs{suffix}"
+    run_dir = args.output_dir / f"{MODEL}_{METHOD}_final_{args.epochs}epochs{suffix}"
     if not args.dry_run and (run_dir / "log.csv").exists():
         raise FileExistsError(f"Training logs already exist for this run; choose a different --output_dir: {run_dir}")
     classes, report = prepare_data(args.dataset_root, args.ood_root, args.output_dir, args.verify_images)

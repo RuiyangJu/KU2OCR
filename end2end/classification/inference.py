@@ -3,7 +3,7 @@ from pathlib import Path
 import torch
 from PIL import ImageOps
 from torchvision import transforms
-from torchvision.models import efficientnet_b0
+from torchvision.models import efficientnet_b0, resnet18
 
 
 class SquarePad:
@@ -26,8 +26,9 @@ class RGB:
 def load_classifier(checkpoint_path, device="cpu"):
     """Return the model in eval mode, preprocessing transform, and U+XXXX labels in output-column order."""
     checkpoint = torch.load(Path(checkpoint_path), map_location="cpu", weights_only=True)
-    if checkpoint.get("model_name") != "efficientnet_b0":
-        raise ValueError("Expected final EfficientNet-B0 classifier weights.")
+    model_name = checkpoint.get("model_name")
+    if model_name not in {"resnet18", "efficientnet_b0"}:
+        raise ValueError(f"Unsupported classifier architecture: {model_name!r}")
     classes = checkpoint["classes"]
     if (not isinstance(classes, dict) or not classes
             or any(type(index) is not int for index in classes.values())
@@ -46,8 +47,12 @@ def load_classifier(checkpoint_path, device="cpu"):
                           interpolation=transforms.InterpolationMode.BILINEAR),
         transforms.ToTensor(), transforms.Normalize(config["mean"], config["std"]),
     ])
-    model = efficientnet_b0(weights=None)
-    model.classifier[-1] = torch.nn.Linear(model.classifier[-1].in_features, len(classes))
+    if model_name == "resnet18":
+        model = resnet18(weights=None)
+        model.fc = torch.nn.Linear(model.fc.in_features, len(classes))
+    else:
+        model = efficientnet_b0(weights=None)
+        model.classifier[-1] = torch.nn.Linear(model.classifier[-1].in_features, len(classes))
     model.load_state_dict(checkpoint["model_state_dict"], strict=True)
     model.to(device).eval()
     return model, transforms.Compose(steps), labels
