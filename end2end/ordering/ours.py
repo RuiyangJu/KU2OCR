@@ -1,5 +1,3 @@
-"""Apply the original ours reading-order algorithm to classification predictions."""
-
 from __future__ import annotations
 
 import argparse
