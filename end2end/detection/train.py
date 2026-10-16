@@ -14,6 +14,7 @@ DETECTION_DIR = OUTPUT_DIR.parents[1] / "detection"
 MODEL_YAML = DETECTION_DIR / "ultralytics/cfg/models/11/yolo11l.yaml"
 DEFAULT_DATA = DETECTION_DIR / "dataset/folds/fold0/data.yaml"
 EPOCHS = 177
+LR_SCHEDULE_EPOCHS = 1000  # Preserve the schedule used by detection/train.py.
 
 
 def prepare_data(source_yaml, output_dir):
@@ -75,6 +76,7 @@ def prepare_data(source_yaml, output_dir):
     merged_yaml.write_text(yaml.safe_dump(merged, allow_unicode=True, sort_keys=False), encoding="utf-8")
     report = {
         "model": "yolo11l", "epochs": EPOCHS,
+        "lr_schedule_epochs": LR_SCHEDULE_EPOCHS, "close_mosaic": 0,
         "original_train_samples": counts["train"], "original_valid_samples": counts["val"],
         "training_samples": len(images), "validation_enabled": False,
         "early_stopping_enabled": False, "source_yaml": str(source_yaml),
@@ -88,11 +90,18 @@ def prepare_data(source_yaml, output_dir):
 
 
 def make_trainer():
+    from torch.optim.lr_scheduler import LambdaLR
+
     from ultralytics.data import dataset as dataset_module
     from ultralytics.models.yolo.detect import DetectionTrainer
     from ultralytics.utils.torch_utils import strip_optimizer
 
     class FinalTrainer(DetectionTrainer):
+        def _setup_scheduler(self):
+            # Train for 177 epochs using the original 1000-epoch linear LR schedule.
+            self.lf = lambda x: max(1 - x / LR_SCHEDULE_EPOCHS, 0) * (1.0 - self.args.lrf) + self.args.lrf
+            self.scheduler = LambdaLR(self.optimizer, lr_lambda=self.lf)
+
         def _setup_train(self, world_size):
             super()._setup_train(world_size)
             self.metrics = {}
@@ -125,6 +134,7 @@ def make_trainer():
                 if checkpoint.exists():
                     strip_optimizer(checkpoint, updates={
                         "training_epoch": self.epoch + 1,
+                        "lr_schedule_epochs": LR_SCHEDULE_EPOCHS,
                         "validation_enabled": False,
                         "architecture": "yolo11l",
                     })
@@ -148,6 +158,7 @@ def main():
 
     data_yaml = prepare_data(args.data, OUTPUT_DIR)
     print(f"Model: {MODEL_YAML}; training from scratch for {EPOCHS} epochs; batch={args.batch}; imgsz={args.imgsz}")
+    print(f"Linear learning-rate schedule: {LR_SCHEDULE_EPOCHS} epochs; Mosaic enabled throughout training")
     if args.dry_run:
         return
     
@@ -165,6 +176,9 @@ def main():
         imgsz=args.imgsz,
         optimizer="SGD",
         lr0=0.01,
+        lrf=0.01,
+        cos_lr=False,
+        close_mosaic=0,
         device=args.device,
         workers=args.workers,
         project=str(OUTPUT_DIR),
