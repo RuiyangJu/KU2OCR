@@ -115,7 +115,6 @@ The final training duration was set to **177** epochs, corresponding to the peak
   <p align="left">
     <img src="images/Epoch_AP50_95.png" width="1024" title="details">
   </p>
-</details>
 
 ```
   cd end2end/detection
