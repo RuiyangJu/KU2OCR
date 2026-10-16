@@ -25,7 +25,7 @@ done
 
 ### Final Model Training
 
-We trained the final detection model on all 5,409 page images with 1,086,287 bounding-box annotations from [CODH](https://codh.rois.ac.jp/char-shape), using **YOLO11-L** for **177** epochs.
+We trained the final detection model on all 5,409 page images with 1,086,287 bounding-box annotations from [CODH Dataset](https://codh.rois.ac.jp/char-shape), using **YOLO11-L** for **177** epochs.
 
 <details>
 <summary><b>Click to expand model and epoch selection details</b></summary>
@@ -123,25 +123,12 @@ The final training duration was set to **177** epochs, corresponding to the peak
   python train.py --device 0 --batch 16 --imgsz 1280 --workers 8
 ```
 
-## ② Character Cropping
-### Usage
-```
-  cd cropping
-
-  python run.py
-```
-
 </details>
   
-## ③ Character Classification
+## ② Character Classification
 ### Final Model Training
-Shared：2,703 类，使用 CE + SKD，严格按教师输出顺序对齐。
-
-Extra：4,078 类，仅使用 CE。已验证其 SKD 梯度为零。
-
-原类别编号保留，OOD 新增 2,453 类追加编号，总计 6,781 类、1,411,587 张图片。
-
-默认 EfficientNet-B0 + SKD，98 轮，不修改原 dataset。
+We trained the final classification model using Knowledge Distillation (KD) method (i.e., Teacher model:  Metom, Student model: ResNet-18) on all 1,411,587 Kuzushiji character patches from CODH and HI Dataset for 97 epochs.
+Notably, out of a total of 6,781 categories, the teacher model (Metom) covers 2,703. Consequently, for these 2,703 categories, distillation is employed—with alignment strictly following the order of the teacher model's outputs—while the remaining 4,078 categories are trained directly.
 
 ### Data Source
 
@@ -264,7 +251,7 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
 | Metom (ViT) | 2,703	| 128×128 | 5.64 | 665.925 | 42.77 | 62.95 |
 * Notably, Params and FLOPs vary with the number of classes and the input image size.
 
-## ④ Character Ordering
+## ③ Character Ordering
 #### Five-fold Train
 ```
   for fold in 0 1 2 3 4; do
