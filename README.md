@@ -117,6 +117,12 @@ The final training duration was set to **177** epochs, corresponding to the peak
   </p>
 </details>
 
+```
+  cd end2end/detection
+  
+  python train.py --device 0 --batch 16 --imgsz 1280 --workers 8
+```
+
 ## ② Character Cropping
 ### Usage
 ```
