@@ -107,6 +107,11 @@ Based on the mean validation AP<sub>50–95</sub> across the five folds, **YOLO1
 
 ### Epoch Selection
 The final training duration was set to **177** epochs, corresponding to the peak mean validation AP<sub>50–95</sub> across the five folds.
+```
+  cd end2end/detection
+  
+  python train.py --device 0 --batch 16 --imgsz 1280 --workers 8
+```
 
   <p align="left">
     <img src="images/Epoch_AP50.png" width="1024" title="details">
@@ -115,12 +120,6 @@ The final training duration was set to **177** epochs, corresponding to the peak
   <p align="left">
     <img src="images/Epoch_AP50_95.png" width="1024" title="details">
   </p>
-
-```
-  cd end2end/detection
-  
-  python train.py --device 0 --batch 16 --imgsz 1280 --workers 8
-```
 
 </details>
   
