@@ -27,6 +27,12 @@ done
 
 We trained the final detection model on all 5,409 page images with 1,086,287 bounding-box annotations from [CODH Dataset](https://codh.rois.ac.jp/char-shape), using **YOLO11-L** for **177** epochs.
 
+```
+  cd end2end/detection
+  
+  python train.py --device 0 --batch 16 --imgsz 1280 --workers 8
+```
+
 <details>
 <summary><b>Click to expand model and epoch selection details</b></summary>
 
@@ -107,11 +113,6 @@ Based on the mean validation AP<sub>50–95</sub> across the five folds, **YOLO1
 
 ### Epoch Selection
 The final training duration was set to **177** epochs, corresponding to the peak mean validation AP<sub>50–95</sub> across the five folds.
-```
-  cd end2end/detection
-  
-  python train.py --device 0 --batch 16 --imgsz 1280 --workers 8
-```
 
   <p align="left">
     <img src="images/Epoch_AP50.png" width="1024" title="details">
@@ -128,6 +129,12 @@ The final training duration was set to **177** epochs, corresponding to the peak
 We trained the final character classification model for 97 epochs on all 1,411,587 Kuzushiji character patches from the [CODH Dataset](https://codh.rois.ac.jp/char-shape) and [HI Dataset](https://lab.hi.u-tokyo.ac.jp/datasets/kuzushiji) using **Knowledge Distillation (KD)**, with **Metom** as the teacher and **ResNet-18** as the student. 
 
 Of the **6,781** character classes in the combined dataset, **2,703** are covered by the teacher model. For these overlapping classes, knowledge distillation was applied by aligning the corresponding student outputs with the teacher outputs according to the teacher's class ordering. The remaining **4,078** classes, which are not covered by the teacher, were learned through direct supervision.
+
+```
+  cd end2end/classification
+
+  python train.py
+```
 
 <details>
 <summary><b>Click to expand model and epoch selection details</b></summary>
@@ -193,6 +200,7 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
 
 ```
   cd classification
+
   git clone https://github.com/yoshitomo-matsubara/torchdistill.git
 ```
 
@@ -255,11 +263,6 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
 
 ### Epoch Selection
 The final training duration was set to **97** epochs, corresponding to the mean validation Top-1 Accuracy across the five folds.
-```
-  cd end2end/classification
-  
-  python train.py
-```
 
   <p align="left">
     <img src="images/Epoch_Top1.png" width="1024" title="details">
