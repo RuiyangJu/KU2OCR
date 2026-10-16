@@ -58,7 +58,7 @@ We trained the final detection model on all 5,409 page images with 1,086,287 bou
 ```
   cd end2end/detection
   
-  python train.py --device 0 --batch 16 --imgsz 1280 --workers 8
+  python train.py
 ```
 
 <details>
