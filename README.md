@@ -22,11 +22,15 @@ done
   </p>
 
 ## End-to-end OCR
-### Character Detection
+Process Single Image:
+```
+  python end2end/predict.py \
+    --source end2end/dataset/img/v1_L000001_000005726.jpg \
+    --device 0 --save-preview \
+    --output end2end/outputs/single
+```
 
-### Character Classification
 
-### Reading Order Prediction
 
 ## ① Character Detection
 
