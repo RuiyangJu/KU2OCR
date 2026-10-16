@@ -22,15 +22,32 @@ done
   </p>
 
 ## End-to-end OCR
-Process Single Image:
+### Process a Single Image
+
 ```
-  python end2end/predict.py \
-    --source end2end/dataset/img/v1_L000001_000005726.jpg \
-    --device 0 --save-preview \
-    --output end2end/outputs/single
+python end2end/predict.py \
+  --source end2end/dataset/img/v1_L000001_000005726.jpg \
+  --device 0 --save-preview \
+  --output end2end/outputs/single
 ```
 
+### Process Images Sequentially (Batch Size = 1)
 
+```
+python end2end/predict.py \
+  --source end2end/dataset/img \
+  --device 0 --batch-size 1 \
+  --output end2end/outputs/sequential
+```
+
+### Process Images in Batches (Batch Size = 4)
+
+```
+python end2end/predict.py \
+  --source end2end/dataset/img \
+  --device 0 --batch-size 4 \
+  --output end2end/outputs/batched
+```
 
 ## ① Character Detection
 
