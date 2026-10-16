@@ -38,9 +38,10 @@ def resolve_preprocessing(args):
         if path.suffix == '.json':
             import json
             training_config = json.loads(path.read_text(encoding='utf-8'))
-            if 'model' not in training_config:
+            training = training_config.get('args', training_config)
+            if 'model' not in training and 'model_name' not in training_config:
                 raise ValueError('Expected a CE/KD training config.json, not a METOM processor/model config')
-            checkpoint = {'args': training_config}
+            checkpoint = {**training_config, 'args': training}
         else:
             checkpoint = torch.load(path, map_location='cpu', weights_only=True)
         training = checkpoint.get('args', {})
@@ -71,11 +72,26 @@ def find_image_by_stem(image_folder: str, stem: str):
             path = os.path.join(image_folder, stem + suffix)
             if os.path.isfile(path):
                 return path
+    # Also accept mixed-case extensions such as .JpG, matching predict.py.
+    matches = [path for path in Path(image_folder).iterdir()
+               if path.is_file() and path.stem == stem and path.suffix.lower() in IMG_EXTS]
+    if len(matches) > 1:
+        raise ValueError(f'Ambiguous image stem: {stem}')
+    if matches:
+        return str(matches[0])
     return None
 
 
-def yolo_xywh_to_xyxy(xc, yc, w, h, W, H):
+def yolo_xywh_to_xyxy(xc, yc, w, h, W, H, round_coordinates=True):
     """Convert original-image normalized boxes to exclusive pixel bounds."""
+    if not round_coordinates:
+        # Recover detector FP32 coordinates before floor/ceil, avoiding one-pixel
+        # drift when a normalized text round trip lands just below an integer.
+        box = np.asarray([(xc - w / 2) * W, (yc - h / 2) * H,
+                          (xc + w / 2) * W, (yc + h / 2) * H], dtype=np.float32)
+        box[0::2] = box[0::2].clip(0, W)
+        box[1::2] = box[1::2].clip(0, H)
+        return box.tolist()
     x1 = max(0, min(W, math.floor((xc - w / 2.0) * W)))
     y1 = max(0, min(H, math.floor((yc - h / 2.0) * H)))
     x2 = max(0, min(W, math.ceil((xc + w / 2.0) * W)))

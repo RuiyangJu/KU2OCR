@@ -43,28 +43,26 @@ def original_bounds(boxes, width, height):
 class Cropper:
     """Prepare normalized (N,3,S,S) tensors ready for a classifier.
 
-    auto: CUDA available -> ROIAlign, FP16 output; otherwise OpenCV, CPU FP32.
-    Both paths perform /255 and ImageNet normalization in FP32 before casting.
+    auto device: CUDA available -> ROIAlign; otherwise CPU OpenCV.
+    Both paths return FP32 after /255 and ImageNet normalization.
     Input is an original PIL image or RGB uint8 NumPy HWC array. For OpenCV
     BGR arrays, set color_order='BGR', or use crop_detection(result).
     Detector network tensors (e.g. a letterboxed 1280 page) are not accepted.
     """
-    def __init__(self, config=None, device='auto', precision='auto',
+    def __init__(self, config=None, device='auto', precision='fp32',
                  roi_batch_size=256, sampling_ratio=-1, max_canvas_pixels=4_000_000):
         self.config = config if config is not None else Preprocessing()
         self.device = resolve_device(device)
-        if precision not in {'auto', 'fp16', 'fp32'}:
-            raise ValueError('precision must be auto, fp16, or fp32')
-        self.precision = ('fp16' if self.device.type == 'cuda' else 'fp32') if precision == 'auto' else precision
-        if self.device.type == 'cpu' and self.precision != 'fp32':
-            raise ValueError('CPU requires FP32; choose precision="auto" or "fp32"')
+        if precision not in {'auto', 'fp32'}:
+            raise ValueError('Cropper requires FP32; use precision="fp32" or "auto"')
+        self.precision = 'fp32'
         if type(roi_batch_size) is not int or roi_batch_size < 1:
             raise ValueError('roi_batch_size must be a positive integer')
         if type(max_canvas_pixels) is not int or max_canvas_pixels < 1:
             raise ValueError('max_canvas_pixels must be a positive integer')
         if type(sampling_ratio) is not int or sampling_ratio < -1:
             raise ValueError('sampling_ratio must be -1, 0, or a positive integer')
-        self.dtype = torch.float16 if self.precision == 'fp16' else torch.float32
+        self.dtype = torch.float32
         self.roi_batch_size = roi_batch_size
         self.sampling_ratio = sampling_ratio
         self.max_canvas_pixels = max_canvas_pixels

@@ -59,9 +59,9 @@ def _isolated_canvases(image, boxes, canvas_h, canvas_w, square_pad, fill):
 
 
 @torch.inference_mode()
-def roi_align_characters(image, boxes, config=None, precision='fp16', batch_size=256,
+def roi_align_characters(image, boxes, config=None, precision='fp32', batch_size=256,
                          sampling_ratio=-1, max_canvas_pixels=4_000_000, normalize=True):
-    """Return normalized (N,3,S,S) on image.device in FP16 or FP32.
+    """Return normalized FP32 (N,3,S,S) on image.device.
 
     image: uint8 RGB (1,3,H,W) in [0,255], or float32 RGB in [0,1], on
         the chosen device. uint8 avoids uploading/expanding a full FP32 page;
@@ -69,18 +69,16 @@ def roi_align_characters(image, boxes, config=None, precision='fp16', batch_size
     ROIs are grouped by size internally and restored to the original box order.
     boxes: (N,4) xyxy in ORIGINAL image pixels, on CPU or GPU. Bounds use the
         existing pil.py contract: floor left/top, ceil right/bottom, clip to page.
-    FP32 sampling/normalization preserves large-page coordinate precision before
-    final dtype conversion, matching the classifier's preprocessing/cast order.
-    CPU is supported explicitly with precision='fp32' for checks and debugging.
+    Sampling, normalization and output all stay in FP32, preserving large-page
+    coordinate precision and matching the FP32 classifier input.
+    CPU is also supported for checks and debugging.
     normalize=False returns RGB [0,1], allowing separate crop/normalization timing.
     """
     config = config or Preprocessing()
-    if precision not in {'fp16', 'fp32'}:
-        raise ValueError('precision must be fp16 or fp32')
+    if precision != 'fp32':
+        raise ValueError('ROIAlign requires precision=fp32; FP16 output is not supported')
     if image.device.type not in {'cpu', 'cuda'}:
         raise ValueError('Expected a CPU or CUDA image')
-    if image.device.type == 'cpu' and precision != 'fp32':
-        raise ValueError('CPU requires precision=fp32')
     if (image.ndim != 4 or image.shape[:2] != (1, 3)
             or min(image.shape[2:]) < 1 or image.dtype not in {torch.uint8, torch.float32}):
         raise ValueError('Expected RGB (1,3,H,W): uint8 [0,255] or float32 [0,1]')
@@ -99,7 +97,7 @@ def roi_align_characters(image, boxes, config=None, precision='fp16', batch_size
     if not (bounds[:, 2:] > bounds[:, :2]).all():
         raise ValueError('Empty or inverted bounding box after clipping')
     bounds = bounds.to(torch.int64)
-    output_dtype = torch.float16 if precision == 'fp16' else torch.float32
+    output_dtype = torch.float32
     result = torch.empty((len(bounds), 3, config.image_size, config.image_size),
                          device=image.device, dtype=output_dtype)
     # Similar sizes share smaller canvases; index_copy restores GT label order.
@@ -115,7 +113,7 @@ def roi_align_characters(image, boxes, config=None, precision='fp16', batch_size
     if normalize:
         mean = torch.tensor(config.mean, device=image.device, dtype=torch.float32)[None, :, None, None]
         std = torch.tensor(config.std, device=image.device, dtype=torch.float32)[None, :, None, None]
-    # Disable outer autocast too: no FP16 page coordinates or normalization.
+    # Keep sampling and normalization FP32 even under an outer autocast context.
     with torch.autocast(device_type=image.device.type, enabled=False):
         for start, end, h, w in _canvas_batches(bounds.tolist(), config.square_pad,
                                                batch_size, max_canvas_pixels):

@@ -9,10 +9,12 @@ import torch
 if __package__ in {None, ''}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from end2end.crop import Cropper
+    from end2end.crop.api import original_bounds
     from end2end.crop.common import (find_image_by_stem, parse_yolo_line,
                                      resolve_preprocessing, yolo_xywh_to_xyxy)
 else:
     from . import Cropper
+    from .api import original_bounds
     from .common import (find_image_by_stem, parse_yolo_line,
                          resolve_preprocessing, yolo_xywh_to_xyxy)
 
@@ -29,12 +31,13 @@ def read_detections(path, width, height, conf_thres, topk):
             cls, xc, yc, w, h, conf = parsed
             if conf_thres is not None and conf is not None and conf < conf_thres:
                 continue
-            bounds = yolo_xywh_to_xyxy(xc, yc, w, h, width, height)
+            bounds = yolo_xywh_to_xyxy(xc, yc, w, h, width, height, round_coordinates=False)
             if bounds[2] <= bounds[0] or bounds[3] <= bounds[1]:
                 raise ValueError(f'Empty box after clipping: {path}:{number}')
             detections.append((cls, conf, *bounds))
-    # Match the original standalone crop CLI's confidence/top-k selection.
-    detections.sort(key=lambda row: -(row[1] if row[1] is not None else 0.))
+    # Keep file/instance order unless the caller explicitly requests top-k.
+    if topk is not None:
+        detections.sort(key=lambda row: -(row[1] if row[1] is not None else 0.))
     return detections if topk is None else detections[:topk]
 
 
@@ -45,8 +48,8 @@ def parse_args(argv=None):
                         help='YOLO cls xc yc w h [confidence], normalized to ORIGINAL image dimensions')
     parser.add_argument('--save_root', '--save-root', type=Path, required=True)
     parser.add_argument('--device', default='auto', help='auto: CUDA -> ROIAlign, CPU -> OpenCV; or cpu/cuda:N/N')
-    parser.add_argument('--precision', choices=('auto', 'fp16', 'fp32'), default='auto',
-                        help='auto: CUDA FP16 / CPU FP32; normalization and ROI sampling use FP32')
+    parser.add_argument('--precision', choices=('auto', 'fp32'), default='fp32',
+                        help='FP32 on CUDA and CPU; auto also resolves to FP32')
     parser.add_argument('--checkpoint', type=Path, help='Optional classifier checkpoint or training config.json; validate preprocessing')
     parser.add_argument('--image_size', '--image-size', type=int, default=None)
     parser.add_argument('--stretch', action='store_true', default=None)
@@ -90,11 +93,11 @@ def main(argv=None):
         try:
             width, height = image.size
             detections = read_detections(label, width, height, args.conf_thres, args.topk)
-            boxes = torch.tensor([row[2:] for row in detections], dtype=torch.int64).reshape(-1, 4)
+            boxes = torch.tensor([row[2:] for row in detections], dtype=torch.float32).reshape(-1, 4)
             pixels = cropper(image, boxes)
         finally:
             image.close()
-        metadata = dict(format_version=1, source_image=str(source), original_size_hw=[height, width],
+        metadata = dict(format_version=2, source_image=str(Path(source).resolve()), original_size_hw=[height, width],
                         preprocessing=asdict(config), normalized=True, method=cropper.method,
                         device=str(cropper.device), precision=cropper.precision,
                         roi_batch_size=cropper.roi_batch_size, sampling_ratio=cropper.sampling_ratio,
@@ -103,6 +106,7 @@ def main(argv=None):
                         checkpoint=str(args.checkpoint) if args.checkpoint else None)
         path = output / f'{label.stem}.pt'
         torch.save(dict(pixel_values=pixels.cpu(), boxes_xyxy=boxes,
+                        crop_bounds_xyxy=original_bounds(boxes, width, height),
                         detection_classes=torch.tensor([row[0] for row in detections], dtype=torch.int64),
                         confidences=torch.tensor([float('nan') if row[1] is None else row[1] for row in detections]),
                         metadata=metadata), path)
