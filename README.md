@@ -125,9 +125,12 @@ The final training duration was set to **177** epochs, corresponding to the peak
   
 ## ② Character Classification
 ### Final Model Training
-We trained the final classification model using Knowledge Distillation (KD) method (i.e., Teacher model:  Metom, Student model: ResNet-18) on all 1,411,587 Kuzushiji character patches from CODH and HI Dataset for 97 epochs.
-Notably, out of a total of 6,781 categories, the teacher model (Metom) covers 2,703. Consequently, for these 2,703 categories, distillation is employed—with alignment strictly following the order of the teacher model's outputs—while the remaining 4,078 categories are trained directly.
+We trained the final character classification model for 97 epochs on all 1,411,587 Kuzushiji character patches from the [CODH Dataset](https://codh.rois.ac.jp/char-shape) and [HI Dataset](https://lab.hi.u-tokyo.ac.jp/datasets/kuzushiji) using **Knowledge Distillation (KD)**, with **Metom** as the teacher and **ResNet-18** as the student. 
+Of the **6,781** character classes in the combined dataset, **2,703** are covered by the teacher model. For these overlapping classes, knowledge distillation was applied by aligning the corresponding student outputs with the teacher outputs according to the teacher's class ordering. The remaining **4,078** classes, which are not covered by the teacher, were learned through direct supervision.
 
+<details>
+<summary><b>Click to expand model and epoch selection details</b></summary>
+  
 ### Data Source
 
 [CODH](https://codh.rois.ac.jp/char-shape) provides pre-cropped character images for the character classification task, the dataset contains:
@@ -248,6 +251,8 @@ We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) 
 | ResNet-18 | 4,328 | 64×64 | 13.40 | 300.52 | 42.27 ± 0.37 | 60.76 ± 0.25 |
 | Metom (ViT) | 2,703	| 128×128 | 5.64 | 665.925 | 42.77 | 62.95 |
 * Notably, Params and FLOPs vary with the number of classes and the input image size.
+
+</details>
 
 ## ③ Character Ordering
 #### Five-fold Train
