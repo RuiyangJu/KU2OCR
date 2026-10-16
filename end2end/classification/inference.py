@@ -1,4 +1,8 @@
 from pathlib import Path
+import hashlib
+import json
+import math
+import re
 
 import torch
 from PIL import ImageOps
@@ -24,7 +28,10 @@ class RGB:
 
 
 def load_classifier(checkpoint_path, device="cpu"):
-    """Return the model in eval mode, preprocessing transform, and U+XXXX labels in output-column order."""
+    """Return the FP32 eval model, PIL preprocessing transform, and ordered Unicode labels.
+
+    Cropper output is already normalized; pass it directly to the model without
+    applying this PIL transform again. Use the same device for both stages."""
     checkpoint = torch.load(Path(checkpoint_path), map_location="cpu", weights_only=True)
     model_name = checkpoint.get("model_name")
     if model_name not in {"resnet18", "efficientnet_b0"}:
@@ -36,9 +43,30 @@ def load_classifier(checkpoint_path, device="cpu"):
             or checkpoint["num_classes"] != len(classes)):
         raise ValueError("Invalid Unicode mapping in the checkpoint.")
     labels = sorted(classes, key=classes.__getitem__)
+    for label in labels:
+        if not isinstance(label, str) or not re.fullmatch(r'U\+[0-9A-F]{4,6}', label):
+            raise ValueError(f'Expected canonical Unicode class label: {label!r}')
+        number = int(label[2:], 16)
+        if number > 0x10FFFF or 0xD800 <= number <= 0xDFFF:
+            raise ValueError(f'Invalid Unicode scalar class: {label!r}')
+    if 'classes_sha256' in checkpoint:
+        digest = hashlib.sha256(json.dumps(classes, sort_keys=True).encode()).hexdigest()
+        if checkpoint['classes_sha256'] != digest:
+            raise ValueError('Checkpoint Unicode mapping checksum is inconsistent.')
     if checkpoint.get("index_to_unicode", labels) != labels:
         raise ValueError("The forward and reverse mappings in the checkpoint are inconsistent.")
     config = checkpoint["preprocessing"]
+    if (config.get('color_mode') != 'RGB' or config.get('resize_interpolation') != 'bilinear'
+            or type(config.get('image_size')) is not int or config['image_size'] <= 0
+            or type(config.get('square_pad')) is not bool
+            or type(config.get('padding_fill')) is not int or not 0 <= config['padding_fill'] <= 255):
+        raise ValueError('Unsupported classifier preprocessing metadata.')
+    for name in ('mean', 'std'):
+        values = config.get(name)
+        if (not isinstance(values, (list, tuple)) or len(values) != 3
+                or any(not isinstance(v, (int, float)) or not math.isfinite(v) for v in values)
+                or name == 'std' and any(v <= 0 for v in values)):
+            raise ValueError(f'Invalid classifier normalization {name}.')
     steps = [RGB()]
     if config["square_pad"]:
         steps.append(SquarePad(config["padding_fill"]))
@@ -54,5 +82,5 @@ def load_classifier(checkpoint_path, device="cpu"):
         model = efficientnet_b0(weights=None)
         model.classifier[-1] = torch.nn.Linear(model.classifier[-1].in_features, len(classes))
     model.load_state_dict(checkpoint["model_state_dict"], strict=True)
-    model.to(device).eval()
+    model.to(device=device, dtype=torch.float32).eval()
     return model, transforms.Compose(steps), labels
