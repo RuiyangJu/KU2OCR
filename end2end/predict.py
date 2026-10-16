@@ -70,16 +70,12 @@ def collect_inputs(args):
 
 def detection_pages(detector, paths, args, device):
     import numpy as np
-    from PIL import Image, ImageOps
+    from end2end.image_io import read_bgr
 
     for start in range(0, len(paths), args.batch_size):
         selected = paths[start:start + args.batch_size]
-        originals = []
-        for path in selected:
-            # Decode/orient identically for one image and for batches; NumPy detector inputs are BGR.
-            with Image.open(path) as image:
-                rgb = np.asarray(ImageOps.exif_transpose(image).convert('RGB'))
-                originals.append(np.ascontiguousarray(rgb[:, :, ::-1]))
+        # OpenCV supplies oriented BGR directly for both single images and batches.
+        originals = [read_bgr(path) for path in selected]
         results = iter(detector.predict(source=originals, imgsz=args.imgsz, conf=args.conf, iou=args.iou,
                                        max_det=args.max_det, device=str(device), batch=len(selected), rect=True,
                                        half=False, save=False, save_txt=False, verbose=False, stream=True))
@@ -174,19 +170,22 @@ def write_labels(path, boxes, confidences, categories, width, height):
 
 
 def save_preview(output, stem, boxes=None, bgr_image=None, pixels=None, predictions=None, config=None):
+    import cv2
     import numpy as np
-    from PIL import Image, ImageDraw
     import torch
+    from end2end.image_io import write_preview
 
     directory = output / 'previews'
     directory.mkdir(exist_ok=True)
     if bgr_image is not None:
-        image = Image.fromarray(np.ascontiguousarray(bgr_image[:, :, ::-1]))
-        draw = ImageDraw.Draw(image)
+        image = bgr_image.copy()
         for index, box in enumerate(boxes):
-            draw.rectangle(box, outline='red', width=1)
-            draw.text((box[0], box[1]), str(index), fill='blue')
-        image.save(directory / f'{stem}_boxes.jpg')
+            x1, y1 = math.floor(box[0]), math.floor(box[1])
+            x2, y2 = math.ceil(box[2]), math.ceil(box[3])
+            cv2.rectangle(image, (x1, y1), (x2, y2), (0, 0, 255), 1)
+            cv2.putText(image, str(index), (x1, y1 + 10), cv2.FONT_HERSHEY_SIMPLEX,
+                        0.35, (255, 0, 0), 1, cv2.LINE_AA)
+        write_preview(directory / f'{stem}_boxes.jpg', image)
     if pixels is not None and len(pixels):
         # Visualization only: invert normalization once, retaining row IDs.
         values = pixels[:64].detach().cpu()
@@ -194,15 +193,17 @@ def save_preview(output, stem, boxes=None, bgr_image=None, pixels=None, predicti
         std = torch.tensor(config.std).reshape(1, 3, 1, 1)
         values = ((values * std + mean).clamp(0, 1) * 255).round().to(torch.uint8).permute(0, 2, 3, 1).numpy()
         cell_w, cell_h = max(config.image_size, 110), config.image_size + 30
-        sheet = Image.new('RGB', (8 * cell_w, math.ceil(len(values) / 8) * cell_h), 'white')
-        draw = ImageDraw.Draw(sheet)
+        sheet = np.full((math.ceil(len(values) / 8) * cell_h, 8 * cell_w, 3), 255, dtype=np.uint8)
         for index, array in enumerate(values):
             x, y = (index % 8) * cell_w, (index // 8) * cell_h
-            sheet.paste(Image.fromarray(array), (x, y))
+            sheet[y:y + config.image_size, x:x + config.image_size] = cv2.cvtColor(array, cv2.COLOR_RGB2BGR)
             text = f'{index}: {predictions[index]["unicode"]}'
-            draw.text((x, y + config.image_size), text, fill='black')
-            draw.text((x, y + config.image_size + 13), f'{predictions[index]["confidence"]:.3f}', fill='black')
-        sheet.save(directory / f'{stem}_characters.jpg')
+            cv2.putText(sheet, text, (x, y + config.image_size + 11), cv2.FONT_HERSHEY_SIMPLEX,
+                        0.35, (0, 0, 0), 1, cv2.LINE_AA)
+            cv2.putText(sheet, f'{predictions[index]["confidence"]:.3f}',
+                        (x, y + config.image_size + 24), cv2.FONT_HERSHEY_SIMPLEX,
+                        0.35, (0, 0, 0), 1, cv2.LINE_AA)
+        write_preview(directory / f'{stem}_characters.jpg', sheet)
 
 
 def main(argv=None):
