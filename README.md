@@ -26,27 +26,27 @@ done
 
 ```
 python end2end/predict.py \
-  --source end2end/dataset/img/v1_L000001_000005726.jpg \
-  --device 0 --save-preview \
-  --output end2end/outputs/single
+  --source path/to/image.jpg \
+  --output end2end/outputs/single \
+  --device 0 \
+  --imgsz auto \
+  --classification-imgsz 64 \
+  --detection-conf 0.1 \
+  --classification-conf 0.05 
 ```
 
-### Process Images Sequentially (Batch Size = 1)
-
-```
-python end2end/predict.py \
-  --source end2end/dataset/img \
-  --device 0 --batch-size 1 \
-  --output end2end/outputs/sequential
-```
-
-### Process Images in Batches (Batch Size = 4)
+### Process Images in Batches (e.g. Batch Size = 4)
 
 ```
 python end2end/predict.py \
-  --source end2end/dataset/img \
-  --device 0 --batch-size 4 \
-  --output end2end/outputs/batched
+  --source path/to/folder \
+  --output end2end/outputs/batch \
+  --device 0 \
+  --batch-size 4 \
+  --imgsz auto \
+  --classification-imgsz 64 \
+  --detection-conf 0.1 \
+  --classification-conf 0.05 
 ```
 
 ## ① Character Detection
