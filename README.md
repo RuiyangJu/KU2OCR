@@ -49,8 +49,8 @@ python end2end/predict.py \
   --classification-conf 0.05
 
 python end2end/evaluate.py \
-  --gt-dir end2end/dataset/gt \
   --input end2end/outputs/batch/reading_order.jsonl \
+  --gt-dir end2end/dataset/gt \
   --out-csv end2end/outputs/batch/evaluation.csv
 ```
 
