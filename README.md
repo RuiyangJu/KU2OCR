@@ -35,14 +35,14 @@ python end2end/predict.py \
   --classification-conf 0.05 
 ```
 
-### Process Images in Batches (e.g. Batch Size = 4)
+### Process Images in Batches (e.g. Batch Size = 16)
 
 ```
 python end2end/predict.py \
   --source path/to/folder \
   --output end2end/outputs/batch \
   --device 0 \
-  --batch-size 4 \
+  --batch-size 16 \
   --imgsz auto \
   --classification-imgsz 64 \
   --detection-conf 0.1 \
