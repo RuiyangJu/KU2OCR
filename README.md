@@ -42,7 +42,7 @@ python end2end/predict.py \
 
 python end2end/evaluate.py \
   --input end2end/outputs/batch/reading_order.jsonl \
-  --gt-dir end2end/dataset/gt \
+  --gt-dir end2end/dataset_ndl/gt \
   --out-csv end2end/outputs/batch/evaluation.csv
 ```
 
