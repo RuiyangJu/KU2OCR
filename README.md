@@ -35,7 +35,7 @@ python end2end/predict.py \
 
 ```
 python end2end/predict.py \
-  --source path/to/folder \
+  --source end2end/dataset_ndl/img \
   --output end2end/outputs/batch \
   --device cpu \
   --batch-size 1 
