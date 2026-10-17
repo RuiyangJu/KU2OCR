@@ -43,10 +43,7 @@ python end2end/predict.py \
   --output end2end/outputs/batch \
   --device 0 \
   --batch-size 16 \
-  --imgsz auto \
-  --classification-imgsz 64 \
-  --detection-conf 0.1 \
-  --classification-conf 0.05
+  --imgsz auto 
 
 python end2end/evaluate.py \
   --input end2end/outputs/batch/reading_order.jsonl \
