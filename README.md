@@ -29,10 +29,7 @@ python end2end/predict.py \
   --source path/to/image.jpg \
   --output end2end/outputs/single \
   --device 0 \
-  --imgsz auto \
-  --classification-imgsz 64 \
-  --detection-conf 0.1 \
-  --classification-conf 0.05 
+  --imgsz auto 
 ```
 
 ### Process Images in Batches (e.g. Batch Size = 16)
