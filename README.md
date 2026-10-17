@@ -28,19 +28,17 @@ done
 python end2end/predict.py \
   --source path/to/image.jpg \
   --output end2end/outputs/single \
-  --device 0 \
-  --imgsz auto 
+  --device cpu
 ```
 
-### Process Images in Batches (e.g. Batch Size = 16)
+### Process Images in Batches (e.g. Batch Size = 1)
 
 ```
 python end2end/predict.py \
   --source path/to/folder \
   --output end2end/outputs/batch \
-  --device 0 \
-  --batch-size 16 \
-  --imgsz auto 
+  --device cpu \
+  --batch-size 1 
 
 python end2end/evaluate.py \
   --input end2end/outputs/batch/reading_order.jsonl \
