@@ -46,7 +46,12 @@ python end2end/predict.py \
   --imgsz auto \
   --classification-imgsz 64 \
   --detection-conf 0.1 \
-  --classification-conf 0.05 
+  --classification-conf 0.05
+
+python end2end/evaluate.py \
+  --gt-dir end2end/dataset/gt \
+  --input end2end/outputs/batch/reading_order.jsonl \
+  --out-csv end2end/outputs/batch/evaluation.csv
 ```
 
 ## ① Character Detection
