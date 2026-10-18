@@ -119,7 +119,7 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
 #### Five-fold Results
 - We selected **YOLO11-L** as the final detection architecture by considering both detection accuracy and inference latency.
 
-  | Model | Params (M) | FLOPs (G) | Latency (ms/image) | Precision (%) | Recall (%) | AP<sub>50</sub> (%) | AP<sub>50–95</sub> (%) |
+  | Model | Params (M) | FLOPs (G) | Latency@A5000 (ms) | Precision (%) | Recall (%) | AP<sub>50</sub> (%) | AP<sub>50–95</sub> (%) |
   |:--|--:|--:|--:|--:|--:|--:|--:|
   | YOLOv8-L | 43.61 | 164.8 | 8.09 ± 0.04 | 98.26 ± 0.43 | **98.08 ± 0.61** | 98.72 ± 0.55 | 88.02 ± 1.59 |
   | YOLOv9-C | 25.32 | 102.3 | 7.86 ± 0.04 | 98.26 ± 0.49 | 98.02 ± 0.61 | 98.70 ± 0.56 | 87.96 ± 1.53 |
