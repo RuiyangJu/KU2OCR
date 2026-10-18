@@ -54,12 +54,12 @@ done
 ## ① Character Detection
 ### Final Model Training
 - We trained the final detection model on all **5,409 page images** with **1,086,287 character-level bounding-box annotations** from the [CODH Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/), using **YOLO11-L** for **177 epochs**.
-```
-python end2end/detection/train_base.py \
-  --imgsz 1280 \
-  --device 0 \
-  --batch 16
-```
+  ```
+    python end2end/detection/train_base.py \
+      --imgsz 1280 \
+      --device 0 \
+      --batch 16
+  ```
 
 <details>
 <summary><b>Click to expand model and epoch selection details</b></summary>
@@ -86,34 +86,34 @@ We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://g
 
 #### Five-fold Training
 ```
-for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
-  case "$model" in
-    yolov8l)  version=v8 ;;
-    yolov9c)  version=v9 ;;
-    yolov10l) version=v10 ;;
-    yolo11l)  version=11 ;;
-    yolov12l) version=v12 ;;
-  esac
-
-  for fold in 0 1 2 3 4; do
-    python detection/train.py \
-      --model "ultralytics/cfg/models/${version}/${model}.yaml" \
-      --data "dataset/folds/fold${fold}/data.yaml" \
-      --name "${model}_fold${fold}"
+  for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
+    case "$model" in
+      yolov8l)  version=v8 ;;
+      yolov9c)  version=v9 ;;
+      yolov10l) version=v10 ;;
+      yolo11l)  version=11 ;;
+      yolov12l) version=v12 ;;
+    esac
+  
+    for fold in 0 1 2 3 4; do
+      python detection/train.py \
+        --model "ultralytics/cfg/models/${version}/${model}.yaml" \
+        --data "dataset/folds/fold${fold}/data.yaml" \
+        --name "${model}_fold${fold}"
+    done
   done
-done
 ```
 
 #### Five-fold Validation
 ```
-for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
-  for fold in 0 1 2 3 4; do
-    python detection/valid.py \
-      --model "runs/detect/${model}_fold${fold}/weights/best.pt" \
-      --data "dataset/folds/fold${fold}/data.yaml" \
-      --name "${model}_fold${fold}_val"
+  for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
+    for fold in 0 1 2 3 4; do
+      python detection/valid.py \
+        --model "runs/detect/${model}_fold${fold}/weights/best.pt" \
+        --data "dataset/folds/fold${fold}/data.yaml" \
+        --name "${model}_fold${fold}_val"
+    done
   done
-done
 ```
 
 #### Five-fold Results
