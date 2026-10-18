@@ -133,7 +133,7 @@ We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://g
     <img src="images/Epoch_AP50.png" width="640" title="details">
   </p>
   <p align="left">
-    <img src="images/Epoch_AP50_95.png" width="640" title="details">
+     <img src="images/Epoch_AP50_95.png" width="640" title="details">
   </p>
 
 </details>
