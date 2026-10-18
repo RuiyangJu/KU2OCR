@@ -144,9 +144,10 @@ We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://g
 - Of the **6,781** character classes in the combined dataset, **2,703** are covered by the teacher model. For these overlapping classes, knowledge distillation was applied by aligning the corresponding student outputs with the teacher outputs according to the teacher's class ordering. The remaining **4,078** classes, which are not covered by the teacher, were learned through direct supervision.
 
 ```
-  cd end2end/classification
-
-  python train.py
+  python end2end/classification/train.py \
+    --image_size 64 \
+    --device cuda \
+    --batch_size 512
 ```
 
 <details>
