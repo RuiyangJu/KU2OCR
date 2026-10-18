@@ -93,9 +93,9 @@ We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://g
         --model "ultralytics/cfg/models/${version}/${model}.yaml" \
         --data "dataset/folds/fold${fold}/data.yaml" \
         --name "${model}_fold${fold}" 
-      done
     done
-    ```
+  done
+  ```
 - Five-fold Validation
   ```
   for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
