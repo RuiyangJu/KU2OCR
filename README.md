@@ -229,14 +229,12 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
   ```
 
 #### OOD Results: Cross-Entropy Baselines and Teacher
-- The table below reports the OOD performance of the cross-entropy baselines and the Metom teacher on the HI dataset. The Classes column indicates the number of output classes supported by each model. All Top-1 and Top-5 accuracies are expressed as percentages (%).
-
-  | Model | Classes | Input Size | Params (M) | FLOPs (M) | Top-1 (%) | Top-5 (%) |
-  |:--|--:|:--|--:|--:|--:|--:|
-  | EfficientNet-B0 | 4,328 | 64 × 64 | 9.55 | 75.01 | 42.48 ± 0.60 | 61.15 ± 0.70 |
-  | MobileNetV3-Large | 4,328 | 64 × 64 | 9.75 | 51.26 | 41.00 ± 0.38 | 58.99 ± 0.53 |
-  | ResNet-18 | 4,328 | 64 × 64 | 13.40 | 300.52 | 42.27 ± 0.37 | 60.76 ± 0.25 |
-  | Metom (ViT) | 2,703 | 128 × 128 | 5.64 | 665.925 | 42.77 | 62.95 |
+| Model | Classes | Input Size | Params (M) | FLOPs (M) | Top-1 (%) | Top-5 (%) |
+|:--|--:|:--|--:|--:|--:|--:|
+| EfficientNet-B0 | 4,328 | 64 × 64 | 9.55 | 75.01 | 42.48 ± 0.60 | 61.15 ± 0.70 |
+| MobileNetV3-Large | 4,328 | 64 × 64 | 9.75 | 51.26 | 41.00 ± 0.38 | 58.99 ± 0.53 |
+| ResNet-18 | 4,328 | 64 × 64 | 13.40 | 300.52 | 42.27 ± 0.37 | 60.76 ± 0.25 |
+| Metom (ViT) | 2,703 | 128 × 128 | 5.64 | 665.925 | 42.77 | 62.95 |
 
 - Parameter counts depend on the model architecture and the number of output classes. FLOPs additionally depend on the input image size. The complexity figures above describe the experimental models with their listed output class counts; the final student model supports **6,781 classes**.
 
