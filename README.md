@@ -54,7 +54,7 @@ done
 ## ① Character Detection
 ### Final Model Training
 - We trained the final detection model on all **5,409 page images** with **1,086,287 character-level bounding-box annotations** from the [CODH Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/), using **YOLO11-L** for **177 epochs**.
-```bash
+```
 python end2end/detection/train_base.py \
   --imgsz 1280 \
   --device 0 \
@@ -65,64 +65,67 @@ python end2end/detection/train_base.py \
 <summary><b>Click to expand model and epoch selection details</b></summary>
 
 ### Data Source
-- [人文学オープンデータ共同利用センター](https://codh.rois.ac.jp/char-shape) (Center for Open Data in the Humanities, CODH) provides **character-level bounding-box annotations** for Japanese historical documents.
-- Regarding the specifications for the dataset, please refer to [国文学研究資料館](https://www.nijl.ac.jp/pages/cijproject/info/dataset.html) (National Institute of Japanese Literature, NIJL).
-- After excluding images without character-level annotations from the original 6,151 document images, the resulting dataset comprises:
+- [人文学オープンデータ共同利用センター](https://codh.rois.ac.jp/char-shape/) (Center for Open Data in the Humanities, CODH) provides **character-level bounding-box annotations** for Japanese historical documents.
+- For the dataset specifications, please refer to [国文学研究資料館](https://www.nijl.ac.jp/pages/cijproject/info/dataset.html) (National Institute of Japanese Literature, NIJL).
+- From the original **6,151 document images**, we retained **5,409 page images** with character-level annotations. The processed dataset used in our experiments comprises:
   - 44 Japanese historical books;
   - 5,409 page images;
   - 1,086,287 bounding-box annotations.
 
 ### Five-fold Training/Validation Split
-
-  | Fold | Train Books | Train Pages | Train BBoxes | Valid Books | Valid Pages | Valid BBoxes |
-  |:--|--:|--:|--:|--:|--:|--:|
-  | fold0 | 35 | 4,335 | 867,093 | 9 | 1,074 | 219,194 |
-  | fold1 | 35 | 4,328 | 866,065 | 9 | 1,081 | 220,222 |
-  | fold2 | 35 | 4,327 | 871,085 | 9 | 1,082 | 215,202 |
-  | fold3 | 35 | 4,337 | 871,052 | 9 | 1,072 | 215,235 |
-  | fold4 | 36 | 4,309 | 869,853 | 8 | 1,100 | 216,434 |
+| Fold | Train Books | Train Pages | Train BBoxes | Valid Books | Valid Pages | Valid BBoxes |
+|:--|--:|--:|--:|--:|--:|--:|
+| fold0 | 35 | 4,335 | 867,093 | 9 | 1,074 | 219,194 |
+| fold1 | 35 | 4,328 | 866,065 | 9 | 1,081 | 220,222 |
+| fold2 | 35 | 4,327 | 871,085 | 9 | 1,082 | 215,202 |
+| fold3 | 35 | 4,337 | 871,052 | 9 | 1,072 | 215,235 |
+| fold4 | 36 | 4,309 | 869,853 | 8 | 1,100 | 216,434 |
 
 ### Experiments
-We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://github.com/wongkinyiu/yolov9), [YOLOv10](https://github.com/THU-MIG/yolov10), [YOLO11](https://github.com/ultralytics/yolo11), and [YOLOv12](https://github.com/sunsmarterjie/yolov12) using five-fold cross-validation.
-- Five-fold Training
-  ```  
-    for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
-      case "$model" in
-        yolov8l)  version=v8 ;;
-        yolov9c)  version=v9 ;;
-        yolov10l) version=v10 ;;
-        yolo11l)  version=11 ;;
-        yolov12l) version=v12 ;;
-      esac
-      for fold in 0 1 2 3 4; do
-        python detection train.py \
-          --model "ultralytics/cfg/models/${version}/${model}.yaml" \
-          --data "dataset/folds/fold${fold}/data.yaml" \
-          --name "${model}_fold${fold}" 
-      done
-    done
-  ```
-- Five-fold Validation
-  ```
-    for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
-      for fold in 0 1 2 3 4; do
-        python detection/valid.py \
-          --model "runs/detect/${model}_fold${fold}/weights/best.pt" \
-          --data "dataset/folds/fold${fold}/data.yaml" \
-          --name "${model}_fold${fold}_val" 
-        done
-    done
-  ```
-- Five-fold Results
-Based on the mean validation AP<sub>50–95</sub> across the five folds, **YOLO11-L** was selected as the final detection architecture.
+We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://github.com/WongKinYiu/yolov9), [YOLOv10](https://github.com/THU-MIG/yolov10), [YOLO11](https://github.com/ultralytics/yolo11), and [YOLOv12](https://github.com/sunsmarterjie/yolov12) using five-fold cross-validation.
 
-  | Model | Params (M) | FLOPs (G) | Precision (%) | Recall (%) | AP<sub>50</sub> (%) | AP<sub>50–95</sub> (%) |
-  |:--|--:|--:|--:|--:|--:|--:|
-  | YOLOv8-L | 43.61 | 164.8 | 98.26 ± 0.43 | 98.08 ± 0.61 | 98.72 ± 0.55 | 88.02 ± 1.59 |
-  | YOLOv9-C | 25.32 | 102.3 | 98.26 ± 0.49 | 98.02 ± 0.61 | 98.70 ± 0.56 | 87.96 ± 1.53 |
-  | YOLOv10-L | 25.72 | 126.3 | 98.40 ± 0.39 | 94.76 ± 1.32 | 97.08 ± 0.49 | 87.18 ± 1.59 |
-  | YOLO11-L | 25.28 | 86.6 | 98.28 ± 0.43 | 97.96 ± 0.67 | 98.74 ± 0.48 | 88.26 ± 1.43 |
-  | YOLOv12-L | 26.39 | 82.1 | 98.16 ± 0.46 | 97.98 ± 0.71 | 98.70 ± 0.60 | 88.34 ± 1.45 |
+#### Five-fold Training
+```
+for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
+  case "$model" in
+    yolov8l)  version=v8 ;;
+    yolov9c)  version=v9 ;;
+    yolov10l) version=v10 ;;
+    yolo11l)  version=11 ;;
+    yolov12l) version=v12 ;;
+  esac
+
+  for fold in 0 1 2 3 4; do
+    python detection/train.py \
+      --model "ultralytics/cfg/models/${version}/${model}.yaml" \
+      --data "dataset/folds/fold${fold}/data.yaml" \
+      --name "${model}_fold${fold}"
+  done
+done
+```
+
+#### Five-fold Validation
+```
+for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
+  for fold in 0 1 2 3 4; do
+    python detection/valid.py \
+      --model "runs/detect/${model}_fold${fold}/weights/best.pt" \
+      --data "dataset/folds/fold${fold}/data.yaml" \
+      --name "${model}_fold${fold}_val"
+  done
+done
+```
+
+#### Five-fold Results
+- We selected **YOLO11-L** as the final detection architecture by considering both detection accuracy and inference latency.
+
+  | Model | Params (M) | FLOPs (G) | Latency (ms/image) | Precision (%) | Recall (%) | AP<sub>50</sub> (%) | AP<sub>50–95</sub> (%) |
+  |:--|--:|--:|--:|--:|--:|--:|--:|
+  | YOLOv8-L | 43.61 | 164.8 | 8.09 ± 0.04 | 98.26 ± 0.43 | **98.08 ± 0.61** | 98.72 ± 0.55 | 88.02 ± 1.59 |
+  | YOLOv9-C | 25.32 | 102.3 | 7.86 ± 0.04 | 98.26 ± 0.49 | 98.02 ± 0.61 | 98.70 ± 0.56 | 87.96 ± 1.53 |
+  | YOLOv10-L | 25.72 | 126.3 | 7.84 ± 0.02 | **98.40 ± 0.39** | 94.76 ± 1.32 | 97.08 ± 0.49 | 87.18 ± 1.59 |
+  | YOLO11-L | **25.28** | 86.6 | **7.50 ± 0.03** | 98.28 ± 0.43 | 97.96 ± 0.67 | **98.74 ± 0.48** | 88.26 ± 1.43 |
+  | YOLOv12-L | 26.39 | **82.1** | 10.53 ± 0.10 | 98.16 ± 0.46 | 97.98 ± 0.71 | 98.70 ± 0.60 | **88.34 ± 1.45** |
 
 - Epoch Selection
 The final training duration was set to **177** epochs, corresponding to the peak mean validation AP<sub>50–95</sub> across the five folds.
