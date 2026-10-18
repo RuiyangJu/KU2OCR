@@ -244,10 +244,6 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
   <p align="left">
     <img src="images/Epoch_Top1.png" width="640" alt="Validation Top-1 accuracy across five folds by epoch">
   </p>
-  
-  <p align="left">
-    <img src="images/Epoch_Top5.png" width="640" alt="Validation Top-5 accuracy across five folds by epoch">
-  </p>
 
 </details>
 
