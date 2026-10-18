@@ -48,25 +48,24 @@ python end2end/evaluate.py \
 
 ## ① Character Detection
 ### Final Model Training
-We trained the final detection model on all **5,409 page** images with **1,086,287 bounding-box annotations** from [CODH Dataset](https://codh.rois.ac.jp/char-shape), using **YOLO11-L** for **177-th epoch**.
-
-```  
+- We trained the final detection model on all **5,409 page** images with **1,086,287 character-level bounding-box annotations** from [CODH Dataset](https://codh.rois.ac.jp/char-shape), using **YOLO11-L** for **177-th epoch**.
+  ```  
   python end2end/detection/train_base.py \
     --imgsz 1280 \
     --device 0 \
     --batch 16
-```
+  ```
 
 <details>
 <summary><b>Click to expand model and epoch selection details</b></summary>
 
 ### Data Source
-人文学オープンデータ共同利用センター(Center for Open Data in the Humanities, CODH) provides character-level bounding-box annotations for Japanese historical documents.
-
-After excluding images without character-level annotations from the original 6,151 document images, the resulting dataset comprises:
-- 44 Japanese historical books
-- 5,409 page images
-- 1,086,287 bounding-box annotations
+- [人文学オープンデータ共同利用センター](https://codh.rois.ac.jp/char-shape) (Center for Open Data in the Humanities, CODH) provides **character-level bounding-box annotations** for Japanese historical documents.
+- Regarding the specifications for the dataset, please refer to [国文学研究資料館](https://www.nijl.ac.jp/pages/cijproject/info/dataset.html) (National Institute of Japanese Literature, NIJL)
+- After excluding images without character-level annotations from the original 6,151 document images, the resulting dataset comprises:
+  - 44 Japanese historical books
+  - 5,409 page images
+  - 1,086,287 bounding-box annotations
 
 ### Five-fold Training/Validation Split
 
