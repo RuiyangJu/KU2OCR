@@ -97,23 +97,18 @@ We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://g
     done
     ```
 - Five-fold Validation
-```
-  cd detection
-  
+  ```
   for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
-      for fold in 0 1 2 3 4; do
-          python valid.py \
-              --model "runs/detect/${model}_fold${fold}/weights/best.pt" \
-              --data "dataset/folds/fold${fold}/data.yaml" \
-              --name "${model}_fold${fold}_val" 
+    for fold in 0 1 2 3 4; do
+      python detection/valid.py \
+        --model "runs/detect/${model}_fold${fold}/weights/best.pt" \
+        --data "dataset/folds/fold${fold}/data.yaml" \
+        --name "${model}_fold${fold}_val" 
       done
   done
-```
-
-#### Five-fold Results
-
+  ```
+- Five-fold Results
 Based on the mean validation AP<sub>50–95</sub> across the five folds, **YOLO11-L** was selected as the final detection architecture.
-
 | Model | Params (M) | FLOPs (G) | Precision (%) | Recall (%) | AP<sub>50</sub> (%) | AP<sub>50–95</sub> (%) |
 |:--|--:|--:|--:|--:|--:|--:|
 | YOLOv8-L | 43.61 | 164.8 | 98.26 ± 0.43 | 98.08 ± 0.61 | 98.72 ± 0.55 | 88.02 ± 1.59 |
@@ -122,16 +117,14 @@ Based on the mean validation AP<sub>50–95</sub> across the five folds, **YOLO1
 | YOLO11-L | 25.28 | 86.6 | 98.28 ± 0.43 | 97.96 ± 0.67 | 98.74 ± 0.48 | 88.26 ± 1.43 |
 | YOLOv12-L | 26.39 | 82.1 | 98.16 ± 0.46 | 97.98 ± 0.71 | 98.70 ± 0.60 | 88.34 ± 1.45 |
 
-### Epoch Selection
+- Epoch Selection
 The final training duration was set to **177** epochs, corresponding to the peak mean validation AP<sub>50–95</sub> across the five folds.
-
-  <p align="left">
-    <img src="images/Epoch_AP50.png" width="1024" title="details">
-  </p>
-  
-  <p align="left">
-    <img src="images/Epoch_AP50_95.png" width="1024" title="details">
-  </p>
+<p align="left">
+  <img src="images/Epoch_AP50.png" width="1024" title="details">
+</p>
+<p align="left">
+  <img src="images/Epoch_AP50_95.png" width="1024" title="details">
+</p>
 
 </details>
   
