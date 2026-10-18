@@ -180,7 +180,7 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
   | fold4 | 36 | 4,201 | 869,892 | 8 | 2,526 | 216,434 |
 
 ### Experiments
-- We compared ResNet-18, MobileNetV3-Large, and EfficientNet-B0 implemented in [Torchvision](https://docs.pytorch.org/vision/stable/models.html) using five-fold cross-validation on the CODH Kuzushi dataset.
+- We compared ResNet-18, MobileNetV3-Large, and EfficientNet-B0 implemented in [Torchvision](https://docs.pytorch.org/vision/stable/models.html) using five-fold cross-validation on the CODH Kuzushiji dataset.
 
 #### Five-fold Training with Cross-Entropy
 ```
