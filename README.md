@@ -162,102 +162,97 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
 #### HI Kuzushiji Dataset
 - [東京大学史料編纂所](https://lab.hi.u-tokyo.ac.jp/datasets/kuzushiji) (Historiographical Institute, The University of Tokyo) provides cropped Kuzushiji character images from Japanese historical documents.
 
-| Dataset | Character Classes | Character Images |
-|:--|--:|--:|
-| HI Kuzushiji | 5,896 | 325,261 |
+  | Dataset | Character Classes | Character Images |
+  |:--|--:|--:|
+  | HI Kuzushiji | 5,896 | 325,261 |
 
 - For the CODH-based model comparison experiments, we used the HI dataset as an external, out-of-domain (OOD) validation set. For final model training, we combined the CODH and HI datasets, yielding **1,411,587 character images** across **6,781 unique character classes**.
 
 ### Five-fold Train/Validation Split
 - The CODH dataset was divided into five folds at the book level. The table below reports the number of books, distinct character classes, and character images in each training and validation split.
 
-| Fold | Train Books | Train Classes | Train Characters | Valid Books | Valid Classes | Valid Characters |
-|:--|--:|--:|--:|--:|--:|--:|
-| fold0 | 35 | 4,060 | 867,132 | 9 | 2,654 | 219,194 |
-| fold1 | 35 | 4,004 | 866,065 | 9 | 2,895 | 220,261 |
-| fold2 | 35 | 4,083 | 871,124 | 9 | 2,796 | 215,202 |
-| fold3 | 35 | 4,103 | 871,091 | 9 | 2,780 | 215,235 |
-| fold4 | 36 | 4,201 | 869,892 | 8 | 2,526 | 216,434 |
+  | Fold | Train Books | Train Classes | Train Characters | Valid Books | Valid Classes | Valid Characters |
+  |:--|--:|--:|--:|--:|--:|--:|
+  | fold0 | 35 | 4,060 | 867,132 | 9 | 2,654 | 219,194 |
+  | fold1 | 35 | 4,004 | 866,065 | 9 | 2,895 | 220,261 |
+  | fold2 | 35 | 4,083 | 871,124 | 9 | 2,796 | 215,202 |
+  | fold3 | 35 | 4,103 | 871,091 | 9 | 2,780 | 215,235 |
+  | fold4 | 36 | 4,201 | 869,892 | 8 | 2,526 | 216,434 |
 
 ### Experiments
 - We compared [ResNet-18](https://docs.pytorch.org/vision/0.27/models/resnet.html), [MobileNetV3-Large](https://docs.pytorch.org/vision/0.27/models/mobilenetv3.html), and [EfficientNet-B0](https://docs.pytorch.org/vision/0.27/models/efficientnet.html) using five-fold cross-validation on the CODH dataset.
 
 #### Five-fold Training with Cross-Entropy
-```
-for model in resnet18 mobilenet_v3_large efficientnet_b0; do
-  for fold in 0 1 2 3 4; do
-    python classification/train_ce.py \
-      --dataset_root ./dataset \
-      --model "$model" \
-      --fold "$fold" \
-      --epochs 100 \
-      --batch_size 128
+  ```
+  for model in resnet18 mobilenet_v3_large efficientnet_b0; do
+    for fold in 0 1 2 3 4; do
+      python classification/train_ce.py \
+        --dataset_root ./dataset \
+        --model "$model" \
+        --fold "$fold" \
+        --epochs 100 \
+        --batch_size 128
+    done
   done
-done
 ```
 
 #### Five-fold Training with Knowledge Distillation
-
-```bash
-for model in resnet18 mobilenet_v3_large efficientnet_b0; do
-  for method in kd dkd dist lskd skd; do
-    for fold in 0 1 2 3 4; do
-      python classification/train_kd.py \
-        --model "$model" \
-        --method "$method" \
-        --fold "$fold" \
-        --device cuda \
-        --data_backend packed
+  ```
+  for model in resnet18 mobilenet_v3_large efficientnet_b0; do
+    for method in kd dkd dist lskd skd; do
+      for fold in 0 1 2 3 4; do
+        python classification/train_kd.py \
+          --model "$model" \
+          --method "$method" \
+          --fold "$fold" \
+          --device cuda \
+          --data_backend packed
+      done
     done
   done
-done
-```
+  ```
 
 #### OOD Validation
-
-We evaluated the Metom teacher, the cross-entropy baselines, and the distilled student models on the HI dataset.
-
-```bash
-python classification/test_metom.py --device cuda
-
-for model in resnet18 mobilenet_v3_large efficientnet_b0; do
-  python classification/test_ce.py \
-    --model "$model"
-done
-
-for model in resnet18 mobilenet_v3_large efficientnet_b0; do
-  for method in kd dkd dist lskd skd; do
-    python classification/test_kd.py \
-      --model "$model" \
-      --method "$method"
+- We evaluated the Metom teacher, the cross-entropy baselines, and the distilled student models on the HI dataset.
+  ```
+  python classification/test_metom.py --device cuda
+  
+  for model in resnet18 mobilenet_v3_large efficientnet_b0; do
+    python classification/test_ce.py \
+      --model "$model"
   done
-done
-```
+  
+  for model in resnet18 mobilenet_v3_large efficientnet_b0; do
+    for method in kd dkd dist lskd skd; do
+      python classification/test_kd.py \
+        --model "$model" \
+        --method "$method"
+    done
+  done
+  ```
 
 #### OOD Results: Cross-Entropy Baselines and Teacher
+- The table below reports the OOD performance of the cross-entropy baselines and the Metom teacher on the HI dataset. The Classes column indicates the number of output classes supported by each model. All Top-1 and Top-5 accuracies are expressed as percentages (%).
 
-The table below reports the OOD performance of the cross-entropy baselines and the Metom teacher on the HI dataset. The Classes column indicates the number of output classes supported by each model. All Top-1 and Top-5 accuracies are expressed as percentages (%).
+  | Model | Classes | Input Size | Params (M) | FLOPs (M) | Top-1 (%) | Top-5 (%) |
+  |:--|--:|:--|--:|--:|--:|--:|
+  | EfficientNet-B0 | 4,328 | 64 × 64 | 9.55 | 75.01 | 42.48 ± 0.60 | 61.15 ± 0.70 |
+  | MobileNetV3-Large | 4,328 | 64 × 64 | 9.75 | 51.26 | 41.00 ± 0.38 | 58.99 ± 0.53 |
+  | ResNet-18 | 4,328 | 64 × 64 | 13.40 | 300.52 | 42.27 ± 0.37 | 60.76 ± 0.25 |
+  | Metom (ViT) | 2,703 | 128 × 128 | 5.64 | 665.925 | 42.77 | 62.95 |
 
-| Model | Classes | Input Size | Params (M) | FLOPs (M) | Top-1 (%) | Top-5 (%) |
-|:--|--:|:--|--:|--:|--:|--:|
-| EfficientNet-B0 | 4,328 | 64 × 64 | 9.55 | 75.01 | 42.48 ± 0.60 | 61.15 ± 0.70 |
-| MobileNetV3-Large | 4,328 | 64 × 64 | 9.75 | 51.26 | 41.00 ± 0.38 | 58.99 ± 0.53 |
-| ResNet-18 | 4,328 | 64 × 64 | 13.40 | 300.52 | 42.27 ± 0.37 | 60.76 ± 0.25 |
-| Metom (ViT) | 2,703 | 128 × 128 | 5.64 | 665.925 | 42.77 | 62.95 |
-
-Parameter counts depend on the model architecture and the number of output classes. FLOPs additionally depend on the input image size. The complexity figures above describe the experimental models with their listed output class counts; the final student model supports **6,781 classes**.
+- Parameter counts depend on the model architecture and the number of output classes. FLOPs additionally depend on the input image size. The complexity figures above describe the experimental models with their listed output class counts; the final student model supports **6,781 classes**.
 
 ### Epoch Selection
+- We selected a final training duration of **97 epochs** based on validation Top-1 accuracy across the five folds.
 
-We selected a final training duration of **97 epochs** based on validation Top-1 accuracy across the five folds.
-
-<p align="left">
-  <img src="images/Epoch_Top1.png" width="640" alt="Validation Top-1 accuracy across five folds by epoch">
-</p>
-
-<p align="left">
-  <img src="images/Epoch_AP50_Top5.png" width="640" alt="Validation Top-5 accuracy across five folds by epoch">
-</p>
+  <p align="left">
+    <img src="images/Epoch_Top1.png" width="640" alt="Validation Top-1 accuracy across five folds by epoch">
+  </p>
+  
+  <p align="left">
+    <img src="images/Epoch_Top5.png" width="640" alt="Validation Top-5 accuracy across five folds by epoch">
+  </p>
 
 </details>
 
