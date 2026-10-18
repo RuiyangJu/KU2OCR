@@ -214,22 +214,22 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
 
 #### OOD Validation
 - We evaluated the Metom teacher, the cross-entropy baselines, and the distilled student models on the HI dataset.
-```
-  python classification/test_metom.py --device cuda
-  
-  for model in resnet18 mobilenet_v3_large efficientnet_b0; do
-    python classification/test_ce.py \
-      --model "$model"
-  done
-  
-  for model in resnet18 mobilenet_v3_large efficientnet_b0; do
-    for method in kd dkd dist lskd skd; do
-      python classification/test_kd.py \
-        --model "$model" \
-        --method "$method"
+  ```
+    python classification/test_metom.py --device cuda
+    
+    for model in resnet18 mobilenet_v3_large efficientnet_b0; do
+      python classification/test_ce.py \
+        --model "$model"
     done
-  done
-```
+    
+    for model in resnet18 mobilenet_v3_large efficientnet_b0; do
+      for method in kd dkd dist lskd skd; do
+        python classification/test_kd.py \
+          --model "$model" \
+          --method "$method"
+      done
+    done
+  ```
 
 #### OOD Results: Cross-Entropy Baselines and Teacher
 - The table below reports the OOD performance of the cross-entropy baselines and the Metom teacher on the HI dataset. The Classes column indicates the number of output classes supported by each model. All Top-1 and Top-5 accuracies are expressed as percentages (%).
