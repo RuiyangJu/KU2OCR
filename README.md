@@ -68,6 +68,7 @@ python end2end/evaluate.py \
   - 1,086,287 bounding-box annotations.
 
 ### Five-fold Training/Validation Split
+
 | Fold | Train Books | Train Pages | Train BBoxes | Valid Books | Valid Pages | Valid BBoxes |
 |:--|--:|--:|--:|--:|--:|--:|
 | fold0 | 35 | 4,335 | 867,093 | 9 | 1,074 | 219,194 |
