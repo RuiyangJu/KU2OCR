@@ -82,7 +82,7 @@ done
 | fold4 | 36 | 4,309 | 869,853 | 8 | 1,100 | 216,434 |
 
 ### Experiments
-We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://github.com/WongKinYiu/yolov9), [YOLOv10](https://github.com/THU-MIG/yolov10), [YOLO11](https://github.com/ultralytics/yolo11), and [YOLOv12](https://github.com/sunsmarterjie/yolov12) using five-fold cross-validation.
+We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics framework](https://www.ultralytics.com/) under a five-fold cross-validation protocol.
 
 #### Five-fold Training
 ```
@@ -154,15 +154,12 @@ We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://g
 <summary><b>Click to expand model and epoch selection details</b></summary>
   
 ### Data Source
-
-[CODH](https://codh.rois.ac.jp/char-shape) provides pre-cropped character images for the character classification task, the dataset contains:
-* 44 Japanese historical books
-* 4,328 Unicode character classes
-* 1,086,326 character images
+- [人文学オープンデータ共同利用センター](https://codh.rois.ac.jp/char-shape/) (Center for Open Data in the Humanities, CODH) provides **pre-cropped character images** for the character classification task, the dataset contains:
+  - 44 Japanese historical books;
+  - 4,328 Unicode character classes;
+  - 1,086,326 character images.
 
 ### Five-fold Train/Validation Split
-The five-fold dataset (2.49 G) for classification is available for download [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQB__0dbT0VXR6XPw-fCE6bOAfCpBXoocNv06t1Mi62IAD0?e=PglgUE).
-
 | Fold | Train Books | Train Classes | Train Characters | Valid Books | Valid Classes | Valid Characters |
 |:--|--:|--:|--:|--:|--:|--:|
 | fold0 | 35 | 4,060 | 867,132 | 9 | 2,654 | 219,194 |
@@ -172,22 +169,19 @@ The five-fold dataset (2.49 G) for classification is available for download [her
 | fold4 | 36 | 4,201 | 869,892 | 8 | 2,526 | 216,434 |
 
 ### Out-of-domain (OOD) Validation Set
-The OOD Validation Set (1.98 G) for classification is available for download [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQD-Njw8l-ZpQKPoUwGlAFNvAQNunvB8E-zG3zHQgq9Y6EM?e=JNZNFs).
-
+- 東京大学史料編纂所 (Historiographical Institute, The University of Tokyo) [HI Lab](https://lab.hi.u-tokyo.ac.jp/datasets/kuzushiji) provides Kuzushiji character patches from Japanese historical documents.
 | Classes | Characters |
 |:--|:--|
 | 5,896 | 325,261 |
 
 ### Experiments
-We compared [ResNet](https://docs.pytorch.org/vision/0.27/models/resnet.html), [MobileNetV3](https://docs.pytorch.org/vision/0.27/models/mobilenetv3.html), and [EfficientNet](https://docs.pytorch.org/vision/0.27/models/efficientnet.html) across five-fold experiments.
+- We compared [ResNet](https://docs.pytorch.org/vision/0.27/models/resnet.html), [MobileNetV3](https://docs.pytorch.org/vision/0.27/models/mobilenetv3.html), and [EfficientNet](https://docs.pytorch.org/vision/0.27/models/efficientnet.html) across five-fold experiments.
 
 #### Five-fold Train (Cross-Entropy)
 ```
-  cd classification
-
-  for model in resnet18 mobilenet_v3_large efficientnet_b0; do
+for model in resnet18 mobilenet_v3_large efficientnet_b0; do
       for fold in 0 1 2 3 4; do
-          python train_ce.py \
+          python classification/train_ce.py \
               --dataset_root ./dataset \
               --model "$model" \
               --fold "$fold" \
@@ -198,7 +192,7 @@ We compared [ResNet](https://docs.pytorch.org/vision/0.27/models/resnet.html), [
 ```
 
 #### Five-fold Results
-Based on the mean validation Top-1 Accuracy and FLOPs across the five folds, **EfficientNet-B0** was selected as the final classification architecture.
+- Based on the mean validation Top-1 Accuracy and FLOPs across the five folds, **EfficientNet-B0** was selected as the final classification architecture.
 
 | Model | Params (M) | FLOPs (M) | Train Top-1 | Train Top-5 | Valid Top-1 | Valid Top-5 |
 |:--|--:|--:|--:|--:|--:|--:|
@@ -207,16 +201,9 @@ Based on the mean validation Top-1 Accuracy and FLOPs across the five folds, **E
 | ResNet-18 | 13.40 | 300.52 | 100.00 ± 0.01 | 100.00 ± 0.00 | 92.74 ± 1.09 | 97.78 ± 0.51 |
 
 ### Knowledge Distillation
-We trained **EfficientNet-B0** using three methods: [Cross-Entropy (CE)](https://docs.pytorch.org/docs/2.14/generated/torch.nn.CrossEntropyLoss.html), [Knowledge Distillation (KD)](https://docs.pytorch.org/tutorials/beginner/knowledge_distillation_tutorial.html), and [DIST](https://github.com/hunto/dist_kd). 
-All methods were evaluated using five-fold training/validation splits, and their performance was compared on the **out-of-distribution (OOD) validation set**.
-
-We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) framework for model training and validation.
-
-```
-  cd classification
-
-  git clone https://github.com/yoshitomo-matsubara/torchdistill.git
-```
+- We trained **EfficientNet-B0** using five knowledge distillation methods: [Knowledge Distillation (KD)](https://docs.pytorch.org/tutorials/beginner/knowledge_distillation_tutorial.html), and [DIST](https://github.com/hunto/dist_kd). 
+- All methods were evaluated using five-fold training/validation splits, and their performance was compared on the **out-of-distribution (OOD) validation set**.
+- We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) framework for model training and validation.
 
 #### Five-fold Train (Knowledge Distillation)
 ```
