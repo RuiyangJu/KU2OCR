@@ -130,9 +130,6 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
 #### Epoch Selection
 - The final training duration was set to **177 epochs**, corresponding to the peak mean validation AP<sub>50–95</sub> across the five folds for **YOLO11-L**.
   <p align="left">
-    <img src="images/Epoch_AP50.png" width="640" title="details">
-  </p>
-  <p align="left">
      <img src="images/Epoch_AP50_95.png" width="640" title="details">
   </p>
 
