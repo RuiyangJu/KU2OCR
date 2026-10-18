@@ -22,29 +22,34 @@ done
   </p>
 
 ## End-to-end OCR
-### Process a Single Image
+### Environment
+  ```
+  conda create -n KU2OCR python=3.10
+  conda activate KU2OCR
+  pip install -r requirements.txt
+  ```
 
-```
-python end2end/predict.py \
-  --source path/to/image.jpg \
-  --output end2end/outputs/single \
-  --device cpu
-```
+### Process a Single Image
+  ```
+  python end2end/predict.py \
+    --source path/to/image.jpg \
+    --output end2end/outputs/single \
+    --device cpu
+  ```
 
 ### Process Images in Batches (e.g. Batch Size = 1)
-
-```
-python end2end/predict.py \
-  --source end2end/dataset_ndl/img \
-  --output end2end/outputs/batch \
-  --device 0 \
-  --batch-size 1 
-
-python end2end/evaluate.py \
-  --input end2end/outputs/batch/reading_order.jsonl \
-  --gt-dir end2end/dataset_ndl/gt \
-  --out-csv end2end/outputs/batch/evaluation.csv
-```
+  ```
+  python end2end/predict.py \
+    --source end2end/dataset_ndl/img \
+    --output end2end/outputs/batch \
+    --device 0 \
+    --batch-size 1 
+  
+  python end2end/evaluate.py \
+    --input end2end/outputs/batch/reading_order.jsonl \
+    --gt-dir end2end/dataset_ndl/gt \
+    --out-csv end2end/outputs/batch/evaluation.csv
+  ```
 
 ## ① Character Detection
 ### Final Model Training
