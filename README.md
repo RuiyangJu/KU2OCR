@@ -127,8 +127,8 @@ We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://g
   | YOLO11-L | **25.28** | 86.6 | **7.50 ± 0.03** | 98.28 ± 0.43 | 97.96 ± 0.67 | **98.74 ± 0.48** | 88.26 ± 1.43 |
   | YOLOv12-L | 26.39 | **82.1** | 10.53 ± 0.10 | 98.16 ± 0.46 | 97.98 ± 0.71 | 98.70 ± 0.60 | **88.34 ± 1.45** |
 
-- Epoch Selection
-The final training duration was set to **177** epochs, corresponding to the peak mean validation AP<sub>50–95</sub> across the five folds.
+#### Epoch Selection
+- The final training duration was set to **177 epochs**, corresponding to the peak mean validation AP<sub>50–95</sub> across the five folds for **YOLO11-L**.
   <p align="left">
     <img src="images/Epoch_AP50.png" width="640" title="details">
   </p>
