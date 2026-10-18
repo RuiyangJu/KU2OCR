@@ -183,7 +183,7 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
 - We compared [ResNet-18](https://docs.pytorch.org/vision/0.27/models/resnet.html), [MobileNetV3-Large](https://docs.pytorch.org/vision/0.27/models/mobilenetv3.html), and [EfficientNet-B0](https://docs.pytorch.org/vision/0.27/models/efficientnet.html) using five-fold cross-validation on the CODH dataset.
 
 #### Five-fold Training with Cross-Entropy
-  ```
+```
   for model in resnet18 mobilenet_v3_large efficientnet_b0; do
     for fold in 0 1 2 3 4; do
       python classification/train_ce.py \
@@ -197,7 +197,7 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
 ```
 
 #### Five-fold Training with Knowledge Distillation
-  ```
+```
   for model in resnet18 mobilenet_v3_large efficientnet_b0; do
     for method in kd dkd dist lskd skd; do
       for fold in 0 1 2 3 4; do
@@ -210,11 +210,11 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
       done
     done
   done
-  ```
+```
 
 #### OOD Validation
 - We evaluated the Metom teacher, the cross-entropy baselines, and the distilled student models on the HI dataset.
-  ```
+```
   python classification/test_metom.py --device cuda
   
   for model in resnet18 mobilenet_v3_large efficientnet_b0; do
@@ -229,7 +229,7 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
         --method "$method"
     done
   done
-  ```
+```
 
 #### OOD Results: Cross-Entropy Baselines and Teacher
 - The table below reports the OOD performance of the cross-entropy baselines and the Metom teacher on the HI dataset. The Classes column indicates the number of output classes supported by each model. All Top-1 and Top-5 accuracies are expressed as percentages (%).
