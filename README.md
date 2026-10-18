@@ -61,16 +61,13 @@ python end2end/evaluate.py \
 
 ### Data Source
 - [人文学オープンデータ共同利用センター](https://codh.rois.ac.jp/char-shape) (Center for Open Data in the Humanities, CODH) provides **character-level bounding-box annotations** for Japanese historical documents.
-- Regarding the specifications for the dataset, please refer to [国文学研究資料館](https://www.nijl.ac.jp/pages/cijproject/info/dataset.html) (National Institute of Japanese Literature, NIJL)
+- Regarding the specifications for the dataset, please refer to [国文学研究資料館](https://www.nijl.ac.jp/pages/cijproject/info/dataset.html) (National Institute of Japanese Literature, NIJL).
 - After excluding images without character-level annotations from the original 6,151 document images, the resulting dataset comprises:
-  - 44 Japanese historical books
-  - 5,409 page images
-  - 1,086,287 bounding-box annotations
+  - 44 Japanese historical books;
+  - 5,409 page images;
+  - 1,086,287 bounding-box annotations.
 
 ### Five-fold Training/Validation Split
-
-The five-fold data splits for character detection (4.17 GB) are available for download [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQCVqRt_5RsIQ4-e-p1SJBHtAQWQFBVyyCxahkeDEsOhZSk?e=C7jnSM).
-
 | Fold | Train Books | Train Pages | Train BBoxes | Valid Books | Valid Pages | Valid BBoxes |
 |:--|--:|--:|--:|--:|--:|--:|
 | fold0 | 35 | 4,335 | 867,093 | 9 | 1,074 | 219,194 |
