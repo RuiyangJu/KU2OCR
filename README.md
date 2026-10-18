@@ -24,41 +24,41 @@ done
 ## End-to-end OCR
 ### Environment
   ```
-  conda create -n KU2OCR python=3.10
-  conda activate KU2OCR
-  pip install -r requirements.txt
+    conda create -n KU2OCR python=3.10
+    conda activate KU2OCR
+    pip install -r requirements.txt
   ```
 
 ### Process a Single Image
   ```
-  python end2end/predict.py \
-    --source path/to/image.jpg \
-    --output end2end/outputs/single \
-    --device cpu
+    python end2end/predict.py \
+      --source path/to/image.jpg \
+      --output end2end/outputs/single \
+      --device cpu
   ```
 
 ### Process Images in Batches (e.g. Batch Size = 1)
   ```
-  python end2end/predict.py \
-    --source end2end/dataset_ndl/img \
-    --output end2end/outputs/batch \
-    --device 0 \
-    --batch-size 1 
-  
-  python end2end/evaluate.py \
-    --input end2end/outputs/batch/reading_order.jsonl \
-    --gt-dir end2end/dataset_ndl/gt \
-    --out-csv end2end/outputs/batch/evaluation.csv
+    python end2end/predict.py \
+      --source end2end/dataset_ndl/img \
+      --output end2end/outputs/batch \
+      --device 0 \
+      --batch-size 1 
+    
+    python end2end/evaluate.py \
+      --input end2end/outputs/batch/reading_order.jsonl \
+      --gt-dir end2end/dataset_ndl/gt \
+      --out-csv end2end/outputs/batch/evaluation.csv
   ```
 
 ## ① Character Detection
 ### Final Model Training
 - We trained the final detection model on all **5,409 page** images with **1,086,287 character-level bounding-box annotations** from [CODH Dataset](https://codh.rois.ac.jp/char-shape), using **YOLO11-L** for **177-th epoch**.
   ```  
-  python end2end/detection/train_base.py \
-    --imgsz 1280 \
-    --device 0 \
-    --batch 16
+    python end2end/detection/train_base.py \
+      --imgsz 1280 \
+      --device 0 \
+      --batch 16
   ```
 
 <details>
@@ -86,32 +86,32 @@ done
 We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://github.com/wongkinyiu/yolov9), [YOLOv10](https://github.com/THU-MIG/yolov10), [YOLO11](https://github.com/ultralytics/yolo11), and [YOLOv12](https://github.com/sunsmarterjie/yolov12) using five-fold cross-validation.
 - Five-fold Training
   ```  
-  for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
-    case "$model" in
-      yolov8l)  version=v8 ;;
-      yolov9c)  version=v9 ;;
-      yolov10l) version=v10 ;;
-      yolo11l)  version=11 ;;
-      yolov12l) version=v12 ;;
-    esac
-    for fold in 0 1 2 3 4; do
-      python detection train.py \
-        --model "ultralytics/cfg/models/${version}/${model}.yaml" \
-        --data "dataset/folds/fold${fold}/data.yaml" \
-        --name "${model}_fold${fold}" 
+    for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
+      case "$model" in
+        yolov8l)  version=v8 ;;
+        yolov9c)  version=v9 ;;
+        yolov10l) version=v10 ;;
+        yolo11l)  version=11 ;;
+        yolov12l) version=v12 ;;
+      esac
+      for fold in 0 1 2 3 4; do
+        python detection train.py \
+          --model "ultralytics/cfg/models/${version}/${model}.yaml" \
+          --data "dataset/folds/fold${fold}/data.yaml" \
+          --name "${model}_fold${fold}" 
+      done
     done
-  done
   ```
 - Five-fold Validation
   ```
-  for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
-    for fold in 0 1 2 3 4; do
-      python detection/valid.py \
-        --model "runs/detect/${model}_fold${fold}/weights/best.pt" \
-        --data "dataset/folds/fold${fold}/data.yaml" \
-        --name "${model}_fold${fold}_val" 
-      done
-  done
+    for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
+      for fold in 0 1 2 3 4; do
+        python detection/valid.py \
+          --model "runs/detect/${model}_fold${fold}/weights/best.pt" \
+          --data "dataset/folds/fold${fold}/data.yaml" \
+          --name "${model}_fold${fold}_val" 
+        done
+    done
   ```
 - Five-fold Results
 Based on the mean validation AP<sub>50–95</sub> across the five folds, **YOLO11-L** was selected as the final detection architecture.
@@ -126,12 +126,12 @@ Based on the mean validation AP<sub>50–95</sub> across the five folds, **YOLO1
 
 - Epoch Selection
 The final training duration was set to **177** epochs, corresponding to the peak mean validation AP<sub>50–95</sub> across the five folds.
-<p align="left">
-  <img src="images/Epoch_AP50.png" width="640" title="details">
-</p>
-<p align="left">
-  <img src="images/Epoch_AP50_95.png" width="640" title="details">
-</p>
+  <p align="left">
+    <img src="images/Epoch_AP50.png" width="640" title="details">
+  </p>
+  <p align="left">
+    <img src="images/Epoch_AP50_95.png" width="640" title="details">
+  </p>
 
 </details>
   
