@@ -47,9 +47,7 @@ python end2end/evaluate.py \
 ```
 
 ## ① Character Detection
-
 ### Final Model Training
-
 We trained the final detection model on all **5,409 page** images with **1,086,287 bounding-box annotations** from [CODH Dataset](https://codh.rois.ac.jp/char-shape), using **YOLO11-L** for **177-th epoch**.
 
 ```  
@@ -63,8 +61,7 @@ We trained the final detection model on all **5,409 page** images with **1,086,2
 <summary><b>Click to expand model and epoch selection details</b></summary>
 
 ### Data Source
-
-[CODH](https://codh.rois.ac.jp/char-shape) provides character-level bounding-box annotations for Japanese historical documents.
+人文学オープンデータ共同利用センター(Center for Open Data in the Humanities, CODH) provides character-level bounding-box annotations for Japanese historical documents.
 
 After excluding images without character-level annotations from the original 6,151 document images, the resulting dataset comprises:
 - 44 Japanese historical books
