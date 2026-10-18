@@ -37,7 +37,7 @@ python end2end/predict.py \
 python end2end/predict.py \
   --source end2end/dataset_ndl/img \
   --output end2end/outputs/batch \
-  --device cpu \
+  --device 0 \
   --batch-size 1 
 
 python end2end/evaluate.py \
@@ -53,7 +53,7 @@ python end2end/evaluate.py \
 We trained the final detection model on all 5,409 page images with 1,086,287 bounding-box annotations from [CODH Dataset](https://codh.rois.ac.jp/char-shape), using **YOLO11-L** for **177** epochs.
 
 ```  
-  python end2end/detection/train.py \
+  python end2end/detection/train_base.py \
     --imgsz 1280 \
     --device 0 \
     --batch 16
