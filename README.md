@@ -77,34 +77,26 @@ python end2end/evaluate.py \
 | fold4 | 36 | 4,309 | 869,853 | 8 | 1,100 | 216,434 |
 
 ### Experiments
-
 We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://github.com/wongkinyiu/yolov9), [YOLOv10](https://github.com/THU-MIG/yolov10), [YOLO11](https://github.com/ultralytics/yolo11), and [YOLOv12](https://github.com/sunsmarterjie/yolov12) using five-fold cross-validation.
-
-#### Five-fold Training
-
-```
-  cd detection
-  
+- Five-fold Training
+  ```  
   for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
-      case "$model" in
-          yolov8l)  version=v8 ;;
-          yolov9c)  version=v9 ;;
-          yolov10l) version=v10 ;;
-          yolo11l)  version=11 ;;
-          yolov12l) version=v12 ;;
-      esac
-  
-      for fold in 0 1 2 3 4; do
-          python train.py \
-              --model "ultralytics/cfg/models/${version}/${model}.yaml" \
-              --data "dataset/folds/fold${fold}/data.yaml" \
-              --name "${model}_fold${fold}" 
+    case "$model" in
+      yolov8l)  version=v8 ;;
+      yolov9c)  version=v9 ;;
+      yolov10l) version=v10 ;;
+      yolo11l)  version=11 ;;
+      yolov12l) version=v12 ;;
+    esac
+    for fold in 0 1 2 3 4; do
+      python detection train.py \
+        --model "ultralytics/cfg/models/${version}/${model}.yaml" \
+        --data "dataset/folds/fold${fold}/data.yaml" \
+        --name "${model}_fold${fold}" 
       done
-  done
-```
-
-#### Five-fold Validation
-
+    done
+    ```
+- Five-fold Validation
 ```
   cd detection
   
