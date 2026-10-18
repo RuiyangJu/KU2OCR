@@ -82,7 +82,7 @@ done
 | fold4 | 36 | 4,309 | 869,853 | 8 | 1,100 | 216,434 |
 
 ### Experiments
-We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics framework](https://www.ultralytics.com/) under a five-fold cross-validation protocol.
+We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics](https://www.ultralytics.com/) framework under a five-fold cross-validation protocol.
 
 #### Five-fold Training
 ```
@@ -192,7 +192,7 @@ for model in resnet18 mobilenet_v3_large efficientnet_b0; do
 ```
 
 #### Five-fold Results
-- Based on the mean validation Top-1 Accuracy and FLOPs across the five folds, **EfficientNet-B0** was selected as the final classification architecture.
+- Based on the mean validation Top-1 Accuracy and FLOPs across the five folds.
 
 | Model | Params (M) | FLOPs (M) | Train Top-1 | Train Top-5 | Valid Top-1 | Valid Top-5 |
 |:--|--:|--:|--:|--:|--:|--:|
@@ -201,9 +201,8 @@ for model in resnet18 mobilenet_v3_large efficientnet_b0; do
 | ResNet-18 | 13.40 | 300.52 | 100.00 ± 0.01 | 100.00 ± 0.00 | 92.74 ± 1.09 | 97.78 ± 0.51 |
 
 ### Knowledge Distillation
-- We trained **EfficientNet-B0** using five knowledge distillation methods: [Knowledge Distillation (KD)](https://docs.pytorch.org/tutorials/beginner/knowledge_distillation_tutorial.html), and [DIST](https://github.com/hunto/dist_kd). 
+- We trained the above three models using the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) and [MDistiller](https://github.com/megvii-research/mdistiller) frameworks under five knowledge distillation methods: KD, DKD, DIST, LSKD, and SKD.
 - All methods were evaluated using five-fold training/validation splits, and their performance was compared on the **out-of-distribution (OOD) validation set**.
-- We used the [torchdistill](https://github.com/yoshitomo-matsubara/torchdistill) framework for model training and validation.
 
 #### Five-fold Train (Knowledge Distillation)
 ```
