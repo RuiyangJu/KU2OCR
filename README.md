@@ -110,6 +110,7 @@ We evaluated [YOLOv8](https://github.com/ultralytics/yolov8), [YOLOv9](https://g
   ```
 - Five-fold Results
 Based on the mean validation AP<sub>50–95</sub> across the five folds, **YOLO11-L** was selected as the final detection architecture.
+
 | Model | Params (M) | FLOPs (G) | Precision (%) | Recall (%) | AP<sub>50</sub> (%) | AP<sub>50–95</sub> (%) |
 |:--|--:|--:|--:|--:|--:|--:|
 | YOLOv8-L | 43.61 | 164.8 | 98.26 ± 0.43 | 98.08 ± 0.61 | 98.72 ± 0.55 | 88.02 ± 1.59 |
