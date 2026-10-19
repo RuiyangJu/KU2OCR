@@ -40,14 +40,14 @@ done
 ### Process Images in Batches (e.g. Batch Size = 1)
   ```
     python end2end/predict.py \
-      --source end2end/dataset_ndl/img \
+      --source path/to/img \
       --output end2end/outputs/batch \
       --device 0 \
       --batch-size 1 
     
     python end2end/evaluate.py \
       --input end2end/outputs/batch/reading_order.jsonl \
-      --gt-dir end2end/dataset_ndl/gt \
+      --gt-dir path/to/gt \
       --out-csv end2end/outputs/batch/evaluation.csv
   ```
 
