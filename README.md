@@ -321,3 +321,6 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
           --output "results/ours/fold${fold}_evaluation.json" 
   done
 ```
+
+## Resgion Score Map
+###
