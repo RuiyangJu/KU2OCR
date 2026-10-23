@@ -323,4 +323,7 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
 ```
 
 ## Resgion Score Map
-###
+### Train CRAFT on CODH Dataset
+```
+  python regionscore/train.py --output runs/resnet50_codh_50k
+```
