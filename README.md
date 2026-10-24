@@ -329,6 +329,7 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
     --crop-size 640 640 \
     --crop-stride 320 320
 ```
+
 ```
   python end2end/detection/finetune_pseudo.py \
     --replay-ratio 0.25 \
@@ -352,6 +353,7 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
           --batch-size 16
   done
 ```
+
 ```
   for ratio in 00 025 050 075; do
       python end2end/evaluate.py \
