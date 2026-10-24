@@ -331,9 +331,11 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
 ```
 
 ```
-  python end2end/detection/finetune_pseudo.py \
-    --replay-ratio 0.25 \
-    --output pseudo_finetune_replay00
+  for ratio in 0.0 0.25 0.50 0.75; do
+      python end2end/detection/finetune_pseudo.py \
+          --replay-ratio "$ratio" \
+          --output "pseudo_finetune_replay${ratio/./}"
+  done
 ```
 
 ### Classification
@@ -343,7 +345,7 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
       python end2end/classification/finetune_pseudo.py --replay-ratio "$ratio"
   done
 ```
-
+#### Test
 ```
   for ratio in 00 025 050 075; do
       python end2end/predict.py \
