@@ -307,24 +307,24 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
 ## Resgion Score Map
 ### Train CRAFT on CODH Dataset
 ```
-  python regionscore/train.py --output runs/resnet50_codh_50k
+  python end2end/regionscore/train.py --output runs/resnet50_codh_50k
 ```
 ### Retrain CRAFT on NDL Training Set
 ``` 
-  python regionscore/retrain.py --box-decoder watershed
+  python end2end/regionscore/retrain.py --box-decoder watershed
 ``` 
 ### Predict on NDL Test Set
 ```
-  python regionscore/predict.py \
-    --checkpoint regionscore/runs/ndl_finetuned_watershed/finetune/last.pt \
+  python end2end/regionscore/predict.py \
+    --checkpoint end2end/regionscore/runs/ndl_finetuned_watershed/finetune/last.pt \
     --box-decoder watershed \
-    --output regionscore/predictions/ndl_finetuned_watershed
+    --output end2end/regionscore/predictions/ndl_finetuned_watershed
 ```
 ### Detection
 ```
   python end2end/detection/prepare_fullpage_data.py \
     --predictions end2end/regionscore/predictions/ndl_finetuned_watershed \
-    --output end2end/detection/dataset_ndl/ndl_finetuned_watershed_0.1 \
+    --output end2end/detection/dataset_ndl/ndl_finetuned_watershed \
     --maximum-missing-ratio 0.0 \
     --crop-size 640 640 \
     --crop-stride 320 320 
