@@ -351,9 +351,12 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
           --device 0 \
           --batch-size 16
   done
-    
-  python end2end/evaluate.py \
-    --input end2end/outputs/batch_cls_025/reading_order.jsonl \
-    --gt-dir /home/ju/data/dataset_ndl/test/gt \
-    --out-csv end2end/outputs/batch_cls_025/evaluation.csv
+```
+```
+  for ratio in 00 025 050 075; do
+      python end2end/evaluate.py \
+          --input "end2end/outputs/batch_cls_${ratio}/reading_order.jsonl" \
+          --gt-dir /home/ju/data/dataset_ndl/test/gt \
+          --out-csv "end2end/outputs/batch_cls_${ratio}/evaluation.csv"
+  done
 ```
