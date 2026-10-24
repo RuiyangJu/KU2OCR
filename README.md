@@ -345,3 +345,8 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
     --output detection/dataset_ndl/ndl_finetuned_watershed_0.1 \
     --maximum-missing-ratio 0.1
 ```
+### Classification
+```
+  python finetune_pseudo.py --replay-ratio 0.0
+  python finetune_pseudo.py --replay-ratio 0.25
+```
