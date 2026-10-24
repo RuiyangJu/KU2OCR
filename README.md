@@ -338,7 +338,7 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
     --box-decoder watershed \
     --output regionscore/predictions/ndl_finetuned_watershed
 ```
-### Finertune
+### Finetune
 ```
   python detection/prepare_fullpage_data.py \
     --predictions regionscore/predictions/ndl_finetuned_watershed \
