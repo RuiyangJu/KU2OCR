@@ -312,16 +312,15 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
 ### Retrain CRAFT on NDL Training Set
 ``` 
   python regionscore/retrain.py --box-decoder watershed
-```
-### Detection
-#### Predict on NDL Test Set
+``` 
+### Predict on NDL Test Set
 ```
   python regionscore/predict.py \
     --checkpoint regionscore/runs/ndl_finetuned_watershed/finetune/last.pt \
     --box-decoder watershed \
     --output regionscore/predictions/ndl_finetuned_watershed
 ```
-#### Finetune
+### Detection
 ```
   python detection/prepare_fullpage_data.py \
     --predictions regionscore/predictions/ndl_finetuned_watershed \
