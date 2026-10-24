@@ -347,6 +347,6 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
 ```
 ### Classification
 ```
-  python finetune_pseudo.py --replay-ratio 0.0
-  python finetune_pseudo.py --replay-ratio 0.25
+  python end2end/classification/finetune_pseudo.py --replay-ratio 0.0
+  python end2end/classification/finetune_pseudo.py --replay-ratio 0.25
 ```
