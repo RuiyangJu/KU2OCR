@@ -328,6 +328,7 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
     --maximum-missing-ratio 0.1
 ```
 ### Classification
+- Data is in `/home/ju/data/KU2_OCR/regionscore/predictions/ndl_finetuned_watershed`.
 ```
   python end2end/classification/finetune_pseudo.py --replay-ratio 0.0
   python end2end/classification/finetune_pseudo.py --replay-ratio 0.25
@@ -335,15 +336,15 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
 ```
 
 ```
-    python end2end/predict.py \
-      --source /home/ju/data/dataset_ndl/test/img \
-      --output end2end/outputs/batch_cls_025 \
-      --classifier /home/ju/data/KU2_OCR/end2end/classification/pseudo_finetune_replay025/final_model.pth \
-      --device 0 \
-      --batch-size 16 
+  python end2end/predict.py \
+    --source /home/ju/data/dataset_ndl/test/img \
+    --output end2end/outputs/batch_cls_025 \
+    --classifier /home/ju/data/KU2_OCR/end2end/classification/pseudo_finetune_replay025/final_model.pth \
+    --device 0 \
+    --batch-size 16 
     
-    python end2end/evaluate.py \
-      --input end2end/outputs/batch_cls_025/reading_order.jsonl \
-      --gt-dir /home/ju/data/dataset_ndl/test/gt \
-      --out-csv end2end/outputs/batch_cls_025/evaluation.csv
+  python end2end/evaluate.py \
+    --input end2end/outputs/batch_cls_025/reading_order.jsonl \
+    --gt-dir /home/ju/data/dataset_ndl/test/gt \
+    --out-csv end2end/outputs/batch_cls_025/evaluation.csv
 ```
