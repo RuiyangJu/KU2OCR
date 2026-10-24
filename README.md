@@ -322,10 +322,12 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
 ```
 ### Detection
 ```
-  python detection/prepare_fullpage_data.py \
-    --predictions regionscore/predictions/ndl_finetuned_watershed \
-    --output detection/dataset_ndl/ndl_finetuned_watershed_0.1 \
-    --maximum-missing-ratio 0.1
+  python end2end/detection/prepare_fullpage_data.py \
+    --predictions end2end/regionscore/predictions/ndl_finetuned_watershed \
+    --output end2end/detection/dataset_ndl/ndl_finetuned_watershed_0.1 \
+    --maximum-missing-ratio 0.0 \
+    --crop-size 640 640 \
+    --crop-stride 320 320 
 ```
 ### Classification
 - Data is in `/home/ju/data/KU2_OCR/regionscore/predictions/ndl_finetuned_watershed`.
