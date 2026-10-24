@@ -341,6 +341,6 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
 ```
   python detection/prepare_fullpage_data.py \
     --predictions regionscore/predictions/ndl_finetuned_watershed \
-    --output detection/data/ndl_finetuned_watershed_0.1 \
+    --output detection/dataset_ndl/ndl_finetuned_watershed_0.1 \
     --maximum-missing-ratio 0.1
 ```
