@@ -334,7 +334,7 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
   for ratio in 0.0 0.25 0.50 0.75; do
       python end2end/detection/finetune_pseudo.py \
           --replay-ratio "$ratio" \
-          --output "pseudo_finetune_replay${ratio/./}"
+          --output "end2end/detection/pseudo_finetune_replay${ratio/./}"
   done
 ```
 
