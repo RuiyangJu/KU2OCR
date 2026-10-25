@@ -3,16 +3,17 @@ from dataclasses import asdict
 from pathlib import Path
 import sys
 
-from PIL import Image, ImageOps
 import torch
 
 if __package__ in {None, ''}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from end2end.image_io import read_bgr
     from end2end.crop import Cropper
     from end2end.crop.api import original_bounds
     from end2end.crop.common import (find_image_by_stem, parse_yolo_line,
                                      resolve_preprocessing, yolo_xywh_to_xyxy)
 else:
+    from ..image_io import read_bgr
     from . import Cropper
     from .api import original_bounds
     from .common import (find_image_by_stem, parse_yolo_line,
@@ -88,15 +89,11 @@ def main(argv=None):
         source = find_image_by_stem(str(args.image_dir), label.stem)
         if source is None:
             raise FileNotFoundError(f'Original document not found: {label.stem}')
-        with Image.open(source) as original:
-            image = ImageOps.exif_transpose(original).convert('RGB')
-        try:
-            width, height = image.size
-            detections = read_detections(label, width, height, args.conf_thres, args.topk)
-            boxes = torch.tensor([row[2:] for row in detections], dtype=torch.float32).reshape(-1, 4)
-            pixels = cropper(image, boxes)
-        finally:
-            image.close()
+        image = read_bgr(source)
+        height, width = image.shape[:2]
+        detections = read_detections(label, width, height, args.conf_thres, args.topk)
+        boxes = torch.tensor([row[2:] for row in detections], dtype=torch.float32).reshape(-1, 4)
+        pixels = cropper(image, boxes, color_order='BGR')
         metadata = dict(format_version=2, source_image=str(Path(source).resolve()), original_size_hw=[height, width],
                         preprocessing=asdict(config), normalized=True, method=cropper.method,
                         device=str(cropper.device), precision=cropper.precision,
