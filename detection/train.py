@@ -6,6 +6,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--model", required=True)
 parser.add_argument("--data", required=True)
 parser.add_argument("--name")
+parser.add_argument("--batch", type=int, default=16)
 parser.add_argument("--project", default=str(Path(__file__).resolve().parent / "runs" / "detect"))
 args = parser.parse_args()
 
@@ -15,7 +16,7 @@ model = YOLO(args.model)
 results = model.train(
     data=args.data,
     epochs=1000,
-    batch=16,
+    batch=args.batch,
     imgsz=1280,
     optimizer="SGD",
     lr0=0.01,
