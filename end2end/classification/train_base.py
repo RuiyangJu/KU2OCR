@@ -89,16 +89,27 @@ def parse_args(argv=None):
     parser.add_argument("--ce_weight", type=float, default=1.0)
     parser.add_argument("--kd_weight", type=float, default=1.0)
     parser.add_argument("--data_backend", choices=["auto", "images", "packed"], default="auto",
-                        help="auto reuses ID student/teacher caches in read-only mode; OOD uses original images")
+                        help="auto/packed prepare ID and HI student/teacher caches before training; images bypasses caches")
     parser.add_argument("--packed_root", type=Path)
     parser.add_argument("--teacher_packed_root", type=Path)
+    parser.add_argument("--ood_packed_root", type=Path)
+    parser.add_argument("--ood_teacher_packed_root", type=Path)
+    parser.add_argument("--cache_dir", "--cache-dir", type=Path, default=Path("/dev/shm/ku2_ocr_cache"),
+                        help="Local staging and HI build directory; defaults to /dev/shm/ku2_ocr_cache")
+    parser.add_argument("--no_local_cache", "--no-local-cache", action="store_true",
+                        help="Use packed files in place without copying to local storage")
+    parser.add_argument("--cache_workers", type=int, default=16, help="Workers used only to build missing caches")
+    parser.add_argument("--cache_shard_size", type=int, default=65536)
+    parser.add_argument("--cache_only", "--cache-only", action="store_true",
+                        help="Prepare/stage caches and exit without loading models or starting training")
     parser.add_argument("--log_interval", type=int, default=100)
     parser.add_argument("--no_progress", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--verify_images", action="store_true", help="Check each image path; this may be slow on network storage")
     parser.add_argument("--max_train_batches", type=int, help="Limit batches for a smoke test; save output as smoke_model.pth")
     args = parser.parse_args(argv)
-    for key in ("epochs", "batch_size", "prefetch_factor", "cpu_threads", "image_size", "teacher_batch_size"):
+    for key in ("epochs", "batch_size", "prefetch_factor", "cpu_threads", "image_size", "teacher_batch_size",
+                "cache_workers", "cache_shard_size"):
         if getattr(args, key) <= 0:
             parser.error(f"--{key} must be a positive integer.")
     if args.num_workers < 0 or args.log_interval < 0:
@@ -115,6 +126,8 @@ def parse_args(argv=None):
         parser.error("--ce_weight must be greater than 0 so that new characters outside the teacher vocabulary can also be learned.")
     if args.teacher_amp and args.device == "cpu":
         parser.error("--teacher_amp requires CUDA.")
+    if args.cache_only and args.data_backend == "images":
+        parser.error("--cache_only requires --data_backend auto or packed.")
     for key in ("dataset_root", "ood_root", "output_dir", "teacher_dir"):
         setattr(args, key, getattr(args, key).resolve())
     return args
@@ -164,7 +177,7 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
     from torch.utils.data import ConcatDataset, DataLoader
     import train_kd as kd
     from train_ce import KuzushijiDataset, build_model, seed_worker
-    from packed_dataset import PackedKuzushijiDataset, load_manifest
+    from packed_training import prepare_packed_data, full_packed_pair
 
     args.model, args.method, args.num_classes = MODEL, METHOD, len(classes)
     torch.set_num_threads(args.cpu_threads)
@@ -199,50 +212,35 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
     if teacher_classes != expected_teacher_classes:
         raise ValueError("The loaded teacher output order does not match the verified 2703-class vocabulary.")
     shared_indices = kd.build_shared_indices(classes, teacher_classes)
-    teacher.requires_grad_(False).eval().to(device)
-    kd_loss = kd.MaskedDistillationLoss(
-        len(classes), shared_indices, args.temperature, method=METHOD,
-    ).to(device)
-    model = build_model(MODEL, len(classes), pretrained=not args.no_pretrained).to(device)
-
     raw_views = kd.KDViews(args.image_size, not args.stretch, processor)
-    packed_root = args.packed_root or args.dataset_root / (
-        f"packed_{args.image_size}" + ("_stretch" if args.stretch else ""))
     teacher_size = int(processor.size["height"])
-    teacher_root = args.teacher_packed_root or args.dataset_root / f"packed_{teacher_size}_metom"
-    caches_exist = all((path / "manifest.json").is_file() for path in (packed_root, teacher_root))
-    use_packed = args.data_backend == "packed" or args.data_backend == "auto" and caches_exist
+    use_packed = args.data_backend != "images"
+    cache_metadata = {"data_backend_used": "images"}
     if use_packed:
-        if processor.size["width"] != teacher_size or int(processor.resample) != 3:
-            raise ValueError("The original teacher cache requires square inputs and bicubic preprocessing.")
-        student_manifest = load_manifest(packed_root, args.dataset_root, args.image_size, not args.stretch)
-        teacher_manifest = load_manifest(teacher_root, args.dataset_root, teacher_size, False, "bicubic")
-        for manifest in (student_manifest, teacher_manifest):
-            if (manifest["num_classes"] != report["original_num_classes"]
-                    or manifest["num_samples"] != report["id_samples"]):
-                raise ValueError("The ID cache does not match the original data/mapping.")
-        for key in ("source_sha256", "num_samples", "num_classes", "books"):
-            if student_manifest[key] != teacher_manifest[key]:
-                raise ValueError(f"Student and teacher caches do not match: {key}")
-        packed_datasets = []
-        for path, manifest in ((packed_root, student_manifest), (teacher_root, teacher_manifest)):
-            dataset = PackedKuzushijiDataset(path, manifest, 0, "train")
-            dataset.indices = np.arange(manifest["num_samples"], dtype=np.int64)
-            packed_datasets.append(dataset)
-        if not np.array_equal(packed_datasets[0].labels, packed_datasets[1].labels):
-            raise ValueError("Student and teacher cache labels do not match.")
-        id_dataset = PairedImages(*packed_datasets,
-                                 kd.KDViews(args.image_size, not args.stretch, processor, preprocessed=True))
+        local, manifests, cache_metadata = prepare_packed_data(args, classes, report, processor)
+        paired_views = kd.KDViews(args.image_size, not args.stretch, processor, preprocessed=True)
+        id_dataset, ood_dataset = [
+            full_packed_pair(local[f"{prefix}_student"], manifests[f"{prefix}_student"],
+                             local[f"{prefix}_teacher"], manifests[f"{prefix}_teacher"],
+                             paired_views, PairedImages) for prefix in ("ID", "HI")
+        ]
+        write_json(args.output_dir / "cache_report.json", cache_metadata)
     else:
         id_dataset = KuzushijiDataset(args.output_dir / "id_train_all.csv", args.dataset_root,
                                       transform=raw_views, classes=classes)
-    ood_dataset = KuzushijiDataset(args.output_dir / "ood_train_all.csv", args.ood_root,
-                                   transform=raw_views, classes=classes)
+        ood_dataset = KuzushijiDataset(args.output_dir / "ood_train_all.csv", args.ood_root,
+                                       transform=raw_views, classes=classes)
     dataset = ConcatDataset([id_dataset, ood_dataset])
     if len(dataset) != report["total_samples"]:
         raise ValueError("The total training sample count does not match the data validation report.")
 
     kd.check_loader_shm_space(kd.loader_shm_reserve_bytes(args, teacher_size))
+    # Finish cache preparation before allocating models/optimizer on the GPU.
+    teacher.requires_grad_(False).eval().to(device)
+    kd_loss = kd.MaskedDistillationLoss(
+        len(classes), shared_indices, args.temperature, method=METHOD,
+    ).to(device)
+    model = build_model(MODEL, len(classes), pretrained=not args.no_pretrained).to(device)
     loader_options = dict(batch_size=args.batch_size, num_workers=args.num_workers,
                           pin_memory=device.type == "cuda", persistent_workers=args.num_workers > 0,
                           worker_init_fn=seed_worker)
@@ -261,7 +259,7 @@ def train(args, classes, report, run_dir, expected_teacher_classes):
         "teacher_classes": teacher_classes, "teacher_num_classes": len(teacher_classes),
         "shared_indices": shared_indices.tolist(), "teacher_dir": str(teacher_path),
         "teacher_frozen": True, "args": serialized_args,
-        "data_backend_used": "paired_packed_ID_and_original_OOD" if use_packed else "images",
+        **cache_metadata,
         "training_samples": len(dataset), "validation_enabled": False,
         "shared_num_classes": len(teacher_classes), "extra_num_classes": len(classes) - len(teacher_classes),
         "shared_loss": "CE + KD", "extra_loss": "CE only",
@@ -324,12 +322,21 @@ def main(argv=None):
     args = parse_args(argv)
     suffix = "_smoke" if args.max_train_batches is not None else ""
     run_dir = args.output_dir / f"{MODEL}_{METHOD}_final_{args.epochs}epochs{suffix}"
-    if not args.dry_run and (run_dir / "log.csv").exists():
+    if not args.dry_run and not args.cache_only and (run_dir / "log.csv").exists():
         raise FileExistsError(f"Training logs already exist for this run; choose a different --output_dir: {run_dir}")
     classes, report = prepare_data(args.dataset_root, args.ood_root, args.output_dir, args.verify_images)
     teacher_classes = check_vocabulary(args, classes, report)
     if args.dry_run:
         print("Data/Unicode checks completed; training was not started.", flush=True)
+        return
+    if args.cache_only:
+        sys.path.insert(0, str(CLASSIFICATION_DIR))
+        from packed_training import prepare_packed_data
+        config = json.loads((args.teacher_dir / "preprocessor_config.json").read_text())
+        processor = SimpleNamespace(size=config["size"], resample=config["resample"])
+        _, _, metadata = prepare_packed_data(args, classes, report, processor)
+        write_json(args.output_dir / "cache_report.json", metadata)
+        print(f"Caches ready: {args.output_dir / 'cache_report.json'}; training was not started.", flush=True)
         return
     train(args, classes, report, run_dir, teacher_classes)
 
