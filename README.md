@@ -147,6 +147,12 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
 
 - For the CODH-based model comparison experiments, we used the HI dataset as an external, out-of-domain (OOD) validation set. For final model training, we combined the CODH and HI datasets, yielding **1,411,587 character images** across **6,781 unique character classes**.
 
+### Environment
+```
+    cd KU2-OCR/classification
+    https://github.com/yoshitomo-matsubara/torchdistill.git
+```
+
 ### Five-fold Train/Validation Split
 - The CODH dataset was divided into five folds at the book level. The table below reports the number of books, distinct character classes, and character images in each training and validation split.
 
