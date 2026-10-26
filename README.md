@@ -28,9 +28,9 @@
       --batch-size 1 
     
     python end2end/evaluate.py \
-      --input end2end/outputs/batch/reading_order.jsonl \
-      --gt-dir path/to/gt \
-      --out-csv end2end/outputs/batch/evaluation.csv
+      --pred_dir end2end/outputs/batch/text \
+      --gt_dir path/to/gt \
+      --out_csv end2end/outputs/batch/evaluation.csv
   ```
 
 ## ① Character Detection
