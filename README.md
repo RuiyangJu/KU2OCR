@@ -321,10 +321,11 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
 ``` 
 ### Predict on NDL Test Set
 ```
-  python end2end/regionscore/predict.py \
-    --checkpoint end2end/regionscore/runs/ndl_finetuned_watershed/finetune/last.pt \
+  python regionscore/predict.py \
+    --checkpoint regionscore/runs/ndl_finetuned_watershed/finetune/last.pt \
     --box-decoder watershed \
-    --output end2end/regionscore/predictions/ndl_finetuned_watershed
+    --ndl-root /home/ju/data/dataset_ndl/test \
+    --output regionscore/predictions/ndl_finetuned_watershed_test
 ```
 ### Detection
 ```
