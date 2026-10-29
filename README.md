@@ -1,8 +1,4 @@
 # KU²OCR: Efficient OCR for Japanese Historical Books
-  <p align="left">
-    <img src="images/LOGO.png" width="1024" title="details">
-  </p>
-
 ## End-to-end OCR
 ### Environment
   ```
