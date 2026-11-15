@@ -5,6 +5,7 @@
   </p>
   
 ## Installation
+download [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQC5P0aL2h3eQKgA_pRkrFwAAT7OLGPq-9xoMOtNWocGkf0?e=FV6TYW)
   ```
     git clone https://github.com/RuiyangJu/KU2-OCR.git
     conda create -n KU2OCR python=3.10
