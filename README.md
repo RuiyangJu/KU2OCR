@@ -193,6 +193,36 @@ For final model training, we combined all CODH and HI character images, yielding
 
 The OOD results below describe the CODH-trained experimental models. The final model was trained using HI as part of the combined training data, without a held-out HI evaluation split.
 
+### Dataset Preparation
+```
+classification/
+├── dataset_codh/
+│   ├── characters/...
+│   ├── classes.json
+│   ├── book_splits.json
+│   ├── metadata.csv
+│   └── splits/
+│       ├── fold0_train.csv
+│       ├── fold0_valid.csv
+│       ├── ...
+│       ├── fold4_train.csv
+│       └── fold4_valid.csv
+└── dataset_hi/
+    ├── images/...
+    └── labels.csv
+```
+
+### Book-disjoint Five-fold Train/Validation
+The CODH dataset was divided into five folds at the **book level**. All character images from the same book remained in one fold.
+
+| Fold | Train Books | Train Classes | Train Characters | Valid Books | Valid Classes | Valid Characters |
+|:--|--:|--:|--:|--:|--:|--:|
+| fold0 | 35 | 4,060 | 867,132 | 9 | 2,654 | 219,194 |
+| fold1 | 35 | 4,004 | 866,065 | 9 | 2,895 | 220,261 |
+| fold2 | 35 | 4,083 | 871,124 | 9 | 2,796 | 215,202 |
+| fold3 | 35 | 4,103 | 871,091 | 9 | 2,780 | 215,235 |
+| fold4 | 36 | 4,201 | 869,892 | 8 | 2,526 | 216,434 |
+
 #### METOM Teacher
 The teacher is [SakanaAI/Metom](https://huggingface.co/SakanaAI/Metom), with **2,703 output classes** and a native input size of **128 × 128**.
 
@@ -207,19 +237,10 @@ classification/models/Metom/
 └── model.safetensors
 ```
 
-### Five-fold Train/Validation Split
-- The CODH dataset was divided into five folds at the book level. The table below reports the number of books, distinct character classes, and character images in each training and validation split.
-
-  | Fold | Train Books | Train Classes | Train Characters | Valid Books | Valid Classes | Valid Characters |
-  |:--|--:|--:|--:|--:|--:|--:|
-  | fold0 | 35 | 4,060 | 867,132 | 9 | 2,654 | 219,194 |
-  | fold1 | 35 | 4,004 | 866,065 | 9 | 2,895 | 220,261 |
-  | fold2 | 35 | 4,083 | 871,124 | 9 | 2,796 | 215,202 |
-  | fold3 | 35 | 4,103 | 871,091 | 9 | 2,780 | 215,235 |
-  | fold4 | 36 | 4,201 | 869,892 | 8 | 2,526 | 216,434 |
-
 ### Experiments
-- We compared ResNet-18, MobileNetV3-Large, and EfficientNet-B0 implemented in [Torchvision](https://docs.pytorch.org/vision/stable/models.html) using five-fold cross-validation on the CODH Kuzushiji dataset.
+We compared **ResNet-18, MobileNetV3-Large, and EfficientNet-B0**, implemented in [Torchvision](https://docs.pytorch.org/vision/stable/models.html), using book-disjoint five-fold cross-validation on CODH.
+
+Students use **64 × 64 RGB inputs**, white square padding, and ImageNet normalization. Training uses random affine augmentation. Torchvision ImageNet-pretrained initialization is enabled by default; `--no_pretrained` disables it.
 
 #### Five-fold Training with Cross-Entropy
 ```
