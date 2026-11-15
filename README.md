@@ -468,6 +468,30 @@ python end2end/classification/train_base.py \
   done
 ```
 
+## 🧩 Character Cropping
+PIL cropping:
+
+```bash
+python crop/pil.py \
+  --image_dir path/to/page_images \
+  --labels_dir path/to/yolo_labels \
+  --save_root crop/outputs/pil \
+  --image_size 64
+```
+
+ROIAlign cropping:
+
+```bash
+python crop/roialigh.py \
+  --image_dir path/to/page_images \
+  --labels_dir path/to/yolo_labels \
+  --save_root crop/outputs/roi_align \
+  --device 0 \
+  --precision fp32 \
+  --image_size 64 \
+  --save_format both
+```
+
 ## 🧩 Resgion Score Map
 ### Train CRAFT on CODH Dataset
 ```
