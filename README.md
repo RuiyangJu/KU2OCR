@@ -113,14 +113,14 @@ done
 
 #### Five-fold Validation
 ```
-  for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
-    for fold in 0 1 2 3 4; do
-      python detection/valid.py \
-        --model "runs/detect/${model}_fold${fold}/weights/best.pt" \
-        --data "dataset/folds/fold${fold}/data.yaml" \
-        --name "${model}_fold${fold}_val"
-    done
+for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
+  for fold in 0 1 2 3 4; do
+    python detection/valid.py \
+      --model "detection/runs/detect/${model}_fold${fold}/weights/best.pt" \
+      --data "detection/dataset_codh/folds/fold${fold}/data.yaml" \
+      --name "${model}_fold${fold}_val"
   done
+done
 ```
 
 #### Five-fold Results
@@ -133,6 +133,14 @@ done
   | YOLOv10-L | 25.72 | 126.3 | 7.84 ± 0.02 | **98.40 ± 0.39** | 94.76 ± 1.32 | 97.08 ± 0.49 | 87.18 ± 1.59 |
   | YOLO11-L | **25.28** | 86.6 | **7.50 ± 0.03** | 98.28 ± 0.43 | 97.96 ± 0.67 | **98.74 ± 0.48** | 88.26 ± 1.43 |
   | YOLOv12-L | 26.39 | **82.1** | 10.53 ± 0.10 | 98.16 ± 0.46 | 97.98 ± 0.71 | 98.70 ± 0.60 | **88.34 ± 1.45** |
+
+  | Model | Params (M) | FLOPs (G) | Latency@A5000 (ms) | Precision (%) | Recall (%) | AP<sub>50</sub> (%) | AP<sub>50–95</sub> (%) |
+|:--|--:|--:|--:|--:|--:|--:|--:|--:|
+| YOLOv8-L | 43.61 | 164.8 | 8.09 ± 0.04 | 98.26 ± 0.43 | **98.08 ± 0.61** | 98.72 ± 0.55 | 88.02 ± 1.59 |
+| YOLOv9-C | 25.32 | 102.3 | 7.86 ± 0.04 | 98.26 ± 0.49 | 98.02 ± 0.61 | 98.70 ± 0.56 | 87.96 ± 1.53 |
+| YOLOv10-L | 25.72 | 126.3 | 7.84 ± 0.02 | **98.40 ± 0.39** | 94.76 ± 1.32 | 97.08 ± 0.49 | 87.18 ± 1.59 |
+| YOLO11-L | **25.28** | 86.6 | **7.50 ± 0.03** | 98.28 ± 0.43 | 97.96 ± 0.67 | **98.74 ± 0.48** | 88.26 ± 1.43 |
+| YOLOv12-L | 26.39 | **82.1** | 10.53 ± 0.10 | 98.16 ± 0.46 | 97.98 ± 0.71 | 98.70 ± 0.60 | **88.34 ± 1.45** |
 
 #### Epoch Selection
 - The final training duration was set to **177 epochs**, corresponding to the peak mean validation AP<sub>50–95</sub> across the five folds for **YOLO11-L**.
