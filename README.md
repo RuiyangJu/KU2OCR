@@ -46,12 +46,16 @@ Run OCR inference on input images:
   ```
 
 ### Data Sources
-- [人文学オープンデータ共同利用センター](https://codh.rois.ac.jp/char-shape/) (Center for Open Data in the Humanities, CODH) provides **character-level bounding-box annotations** for Japanese historical documents.
-- For the dataset specifications, please refer to [国文学研究資料館](https://www.nijl.ac.jp/pages/cijproject/info/dataset.html) (National Institute of Japanese Literature, NIJL).
-- From the original **6,151 document images**, we retained **5,409 page images** with character-level annotations. The processed dataset used in our experiments comprises:
-  - 44 Japanese historical books;
-  - 5,409 page images;
-  - 1,086,287 bounding-box annotations.
+We used the [CODH Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/), which provides page images and character-level bounding-box annotations for Japanese historical documents. 
+For the annotation specifications, please refer to the [National Institute of Japanese Literature (NIJL)](https://www.nijl.ac.jp/pages/cijproject/info/dataset.html).
+
+From the source collection of **6,151 document images**, our preprocessing produced a detection dataset comprising:
+
+- **44 Japanese historical books**;
+- **5,409 page images**;
+- **1,086,287 character-level bounding-box annotations**.
+
+All character bounding boxes were treated as a single detection class.
 
 ### Five-fold Training/Validation Split
 | Fold | Train Books | Train Pages | Train BBoxes | Valid Books | Valid Pages | Valid BBoxes |
