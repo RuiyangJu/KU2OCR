@@ -1,8 +1,8 @@
 # KU²OCR: Efficient OCR for Japanese Historical Books
 
-  <p align="left">
-     <img src="images/logo.png" width="1024" title="details">
-  </p>
+<p align="center">
+  <img src="images/logo.png" width="1024" alt="KU²OCR Logo">
+</p>
   
 ## Installation
 download [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQC5P0aL2h3eQKgA_pRkrFwAAT7OLGPq-9xoMOtNWocGkf0?e=FV6TYW)
@@ -14,20 +14,13 @@ download [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQC5P0aL2h3eQKgA_pRkrFwAAT7
   ```
 
 ## Usage
+Run OCR inference on input images:
   ```
     python end2end/predict.py \
       --source path/to/img \
       --output end2end/outputs/batch \
       --device 0 \
       --batch-size 1
-  ```
-
-## Evaluate
-  ```
-    python end2end/evaluate.py \
-      --pred_dir end2end/outputs/batch/text \
-      --gt_dir path/to/gt \
-      --out_csv end2end/outputs/batch/evaluation.csv
   ```
 
 ## Training
@@ -371,5 +364,14 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
           --out-csv "end2end/outputs/batch_cls_${ratio}/evaluation.csv"
   done
 ```
+
+## Evaluation
+Evaluate the OCR predictions against ground-truth transcriptions:
+  ```
+    python end2end/evaluate.py \
+      --pred_dir end2end/outputs/batch/text \
+      --gt_dir path/to/gt \
+      --out_csv end2end/outputs/batch/evaluation.csv
+  ```
 
 </details>
