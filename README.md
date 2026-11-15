@@ -33,7 +33,7 @@ python predict.py \
 
 ## KU²OCR-Web
 <p align="center">
-  <img src="images/web.png" width="640" alt="KU²OCR-Web">
+  <img src="images/web_demo.pdf" width="640" alt="KU²OCR-Web">
 </p>
 
 ## Model Training
