@@ -435,13 +435,13 @@ We compare the three cropping methods using identical ground-truth bounding boxe
 The extracted 64 × 64 character patches are classified using the corresponding knowledge-distilled ResNet-18 models.
 
 Latency is measured in milliseconds per page image on an Intel Core i5-11600K CPU or an NVIDIA RTX A5000 GPU, excluding classifier inference.
-  
-| Metric | Pillow | OpenCV | RoIAlign |
-|:--|--:|--:|--:|
-| **Device** | CPU | CPU | GPU |
-| **Latency (ms/page)** | 22.34 ± 2.00 | **12.05 ± 0.99** | 12.44 ± 1.78 |
-| **Top-1 Accuracy (%)** | 95.68 ± 0.73 | 95.64 ± 0.72 | **95.69 ± 0.72** |
-| **Top-5 Accuracy (%)** | **99.42 ± 0.13** | 99.41 ± 0.13 | **99.42 ± 0.13** |
+
+| Method | Device | Latency (ms/page) | Top-1 Accuracy (%) | Top-5 Accuracy (%) |
+|:--|:--:|--:|--:|--:|
+| Pillow | CPU | 22.34 ± 2.00 | 95.68 ± 0.73 | **99.42 ± 0.13** |
+| **OpenCV** | CPU | **12.05 ± 0.99** | 95.64 ± 0.72 | 99.41 ± 0.13 |
+| RoIAlign | GPU | 12.44 ± 1.78 | **95.69 ± 0.72** | **99.42 ± 0.13** |
+
 
 ## 🧩 Reading Order Prediction
 #### Five-fold Train
