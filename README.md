@@ -429,3 +429,8 @@ Evaluate the OCR predictions against ground-truth transcriptions:
   ```
 
 </details>
+
+## Citation
+* If you find our paper useful in your research, please consider citing:
+  ```
+  ```
