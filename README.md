@@ -7,14 +7,6 @@
     pip install -r requirements.txt
   ```
 
-### Process a Single Image
-  ```
-    python end2end/predict.py \
-      --source path/to/image.jpg \
-      --output end2end/outputs/single \
-      --device cpu
-  ```
-
 ### Process Images in Batches (e.g. Batch Size = 1)
   ```
     python end2end/predict.py \
@@ -29,6 +21,9 @@
       --out_csv end2end/outputs/batch/evaluation.csv
   ```
 
+<details>
+<summary><b>Click to expand model and epoch selection details</b></summary>
+  
 ## ① Character Detection
 ### Final Model Training
 - We trained the final detection model on all **5,409 page images** with **1,086,287 character-level bounding-box annotations** from the [CODH Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/), using **YOLO11-L** for **177 epochs**.
@@ -38,9 +33,6 @@
       --device 0 \
       --batch 16
   ```
-
-<details>
-<summary><b>Click to expand model and epoch selection details</b></summary>
 
 ### Data Sources
 - [人文学オープンデータ共同利用センター](https://codh.rois.ac.jp/char-shape/) (Center for Open Data in the Humanities, CODH) provides **character-level bounding-box annotations** for Japanese historical documents.
@@ -110,8 +102,6 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
   <p align="left">
      <img src="images/Epoch_AP50_95.png" width="640" title="details">
   </p>
-
-</details>
   
 ## ② Character Classification
 ### Final Model Training
@@ -123,9 +113,6 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
       --device cuda \
       --batch_size 512
   ```
-
-<details>
-<summary><b>Click to expand model and epoch selection details</b></summary>
   
 ### Data Sources
 #### CODH Kuzushiji Dataset
@@ -228,8 +215,6 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
   <p align="left">
     <img src="images/Epoch_Top1.png" width="640" alt="Validation Top-1 accuracy across five folds by epoch">
   </p>
-
-</details>
 
 ## ③ Reading Order Prediction
 #### Five-fold Train
@@ -368,3 +353,5 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
           --out-csv "end2end/outputs/batch_cls_${ratio}/evaluation.csv"
   done
 ```
+
+</details>
