@@ -8,6 +8,7 @@
   
 ## 🛠️ Installation
 Download the KU²OCR system from [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQC5P0aL2h3eQKgA_pRkrFwAAT7OLGPq-9xoMOtNWocGkf0?e=FV6TYW).
+
 Create a Conda environment and install the required dependencies:
 ```
 conda create -n KU2OCR python=3.10
@@ -55,6 +56,7 @@ We provide a web version of KU²OCR. You can find source code [here](https://git
 ## 🧩 Character Detection
 ### Data Sources
 We used the [CODH Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/), which provides page images and character-level bounding-box annotations for Japanese historical documents. 
+
 For the annotation specifications, please refer to the [National Institute of Japanese Literature (NIJL)](https://www.nijl.ac.jp/pages/cijproject/info/dataset.html).
 
 From the source collection of **6,151 document images**, our preprocessing produced a detection dataset comprising:
@@ -172,6 +174,7 @@ python end2end/detection/train_base.py \
 ### Data Sources
 #### CODH Kuzushiji Dataset
 The [Center for Open Data in the Humanities (CODH)](https://codh.rois.ac.jp/char-shape/) provides pre-cropped character images from Japanese historical books. 
+
 The CODH character-crop dataset used in our classification experiments contains:
 
 - **44 Japanese historical books**;
@@ -194,6 +197,20 @@ The OOD results below describe the CODH-trained experimental models. The final m
 ```
     cd KU2-OCR/classification
     https://github.com/yoshitomo-matsubara/torchdistill.git
+```
+
+#### METOM Teacher
+The teacher is [SakanaAI/Metom](https://huggingface.co/SakanaAI/Metom), with **2,703 output classes** and a native input size of **128 × 128**.
+
+Keep these files together:
+
+```
+classification/models/Metom/
+├── config.json
+├── preprocessor_config.json
+├── configuration_metom.py
+├── modeling_metom.py
+└── model.safetensors
 ```
 
 ### Five-fold Train/Validation Split
