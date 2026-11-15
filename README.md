@@ -32,6 +32,9 @@ python predict.py \
 ```
 
 ## KU²OCR-Web
+<p align="center">
+  <img src="images/web.png" width="1024" alt="KU²OCR-Web">
+</p>
 
 ## Model Training
 <details>
