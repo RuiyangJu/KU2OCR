@@ -286,7 +286,7 @@ def parse_args():
     parser.add_argument("--methods", nargs="+", choices=("lamb", *METHODS), default=["ju", "lamb", "ours"])
     parser.add_argument("--lamb-methods", nargs="+", choices=("simple", "adaptive", "deep_ar"),
                         default=["simple", "adaptive", "deep_ar"], help="Variants used by the lamb alias")
-    parser.add_argument("--input", "--data", default=str(ROOT / "dataset/folds/fold0/val.txt"),
+    parser.add_argument("--input", "--data", default=str(ROOT / "dataset_codh/folds/fold0/val.txt"),
                         help="Dataset directory, manifest CSV, fold TXT, annotation JSON or legacy JSONL")
     parser.add_argument("--dataset-root", help="Override root for canonical annotation and image paths")
     parser.add_argument("--checkpoint", default=str(ROOT / "lamb/runs/deep_ar/fold0/best.pt"),

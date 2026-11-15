@@ -17,6 +17,10 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     __package__ = 'ordering'
 from .lamb.utils.data import decode_page, gt_ids, load_pages
+if __package__ == 'ordering':
+    from end2end.evaluate import normalize_text, rate
+else:
+    from ..end2end.evaluate import normalize_text, rate
 
 
 # ----- Input and alignment -----
@@ -174,7 +178,7 @@ def score_page(gt: list[str], pred: list[str]) -> dict[str, Any]:
     r10, n10 = query_counts(gt, pred, 10)
     return {
         'n_gt': len(gt), 'n_pred': len(pred), 'edit_distance': distance,
-        'ned': 1.0 - distance / denom if denom else 1.0,
+        'nes': 1.0 - distance / denom if denom else 1.0,
         'recall_at_5': r5 / n5 if n5 else None,
         'recall_at_10': r10 / n10 if n10 else None,
         'r5_correct': r5, 'r5_total': n5,
@@ -184,14 +188,15 @@ def score_page(gt: list[str], pred: list[str]) -> dict[str, Any]:
 
 
 def cer_parts(reference: str, predicted: str) -> dict[str, Any]:
-    # Python iterates Unicode code points; all whitespace is preserved.
+    # Match end2end: remove whitespace, then compare Unicode code points.
     if not isinstance(reference, str) or not isinstance(predicted, str):
         raise ValueError('CER requires text strings, not character-instance IDs')
     if any(0xD800 <= ord(char) <= 0xDFFF for char in reference + predicted):
         raise ValueError('CER text must not contain surrogate code points')
+    reference, predicted = normalize_text(reference), normalize_text(predicted)
     n = len(reference)
     errors = 0 if reference == predicted else levenshtein(reference, predicted)
-    return {'cer_errors': errors, 'cer_gt_chars': n, 'cer': errors / n if n else None}
+    return {'cer_errors': errors, 'cer_gt_chars': n, 'cer': rate(errors, n)}
 
 
 def summarise(pages: list[dict], *, has_order_cer: bool, has_e2e_cer: bool) -> dict:
@@ -201,7 +206,9 @@ def summarise(pages: list[dict], *, has_order_cer: bool, has_e2e_cer: bool) -> d
     result = {
         'pages': n,
         'characters': sum(p['n_gt'] for p in pages),
-        'macro_ned': statistics.fmean(p['ned'] for p in pages),
+        'macro_nes': statistics.fmean(p['nes'] for p in pages),
+        'micro_nes': 1.0 - rate(sum(p['edit_distance'] for p in pages),
+                                sum(max(p['n_gt'], p['n_pred']) for p in pages)),
         'recall_at_5_micro': (sum(p['r5_correct'] for p in pages) /
                               sum(p['r5_total'] for p in pages)) if sum(p['r5_total'] for p in pages) else None,
         'recall_at_10_micro': (sum(p['r10_correct'] for p in pages) /
@@ -226,11 +233,10 @@ def summarise(pages: list[dict], *, has_order_cer: bool, has_e2e_cer: bool) -> d
         else:
             error_total = sum(p['cer_errors'] for p in eligible)
             char_total = sum(p['cer_gt_chars'] for p in eligible)
-            result[prefix + '_cer_micro'] = error_total / char_total if char_total else None
+            result[prefix + '_cer_micro'] = rate(error_total, char_total)
             result[prefix + '_cer_errors'] = error_total
             result[prefix + '_cer_gt_chars'] = char_total
-            rates = [p['cer'] for p in eligible if p['cer_gt_chars']]
-            result[prefix + '_cer_macro'] = statistics.fmean(rates) if rates else None
+            result[prefix + '_cer_macro'] = statistics.fmean(p['cer'] for p in eligible)
     return result
 
 
@@ -266,7 +272,7 @@ def _check_outputs(outputs: list[Path], sources: list, roots: list[Path]) -> Non
 
 def parser_for_eval() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description='Evaluate KU2OCR reading order and OCR impact.')
-    p.add_argument('--input', default=str(Path(__file__).resolve().parent / 'dataset'),
+    p.add_argument('--input', default=str(Path(__file__).resolve().parent / 'dataset_codh'),
                    help='GT dataset directory, manifest CSV, fold TXT, annotation JSON or JSONL')
     p.add_argument('--dataset-root', default=None)
     p.add_argument('--predictions', required=True, help='Prediction JSONL from lamb/run.py or another ordering method')
@@ -351,13 +357,18 @@ def main(argv: list[str] | None = None) -> None:
         'dataset': str(args.input),
         'predictions': str(args.predictions),
         'protocol': {
-            'ned': 'macro average over pages of 1 - Levenshtein / max(sequence lengths)',
+            'nes': 'Normalized Edit Similarity over instance IDs, higher is better; '
+                   'per page: 1 - Levenshtein / max(sequence lengths); '
+                   'macro averages page similarities; micro: 1 - summed distances / '
+                   'summed maximum lengths',
             'substring_recall': 'micro over all GT contiguous instance-ID k-grams',
             'emr': 'fraction of pages with exactly equal instance-ID sequence',
             'order_cer': 'micro Levenshtein code-point error using GT character identities re-ordered',
             'e2e_cer': 'micro Levenshtein code-point error between GT and independently supplied OCR text',
-            'empty_sequences': 'NED=1 and EMR=1 for two empty permutations; zero-denominator recall/CER=null',
-            'text_processing': 'Unicode code points; whitespace preserved; no Unicode normalization',
+            'empty_sequences': 'NES=1 and EMR=1 for two empty permutations; '
+                               'zero-denominator CER=0; zero-denominator recall=null',
+            'text_processing': 'Unicode code points; all whitespace removed using str.split(); '
+                               'no Unicode normalization',
             'missing_unicode': 'overall order CER=null if any page lacks a GT label; no partial-set average',
             'e2e_text_source': (str(args.e2e_predictions) if args.e2e_predictions else
                                 ('predicted_text in --predictions (explicit opt-in)' if args.e2e_from_predictions else None)),
@@ -371,7 +382,7 @@ def main(argv: list[str] | None = None) -> None:
     }
     out = Path(args.output)
     pages_csv = Path(args.pages_csv) if args.pages_csv else out.with_name(out.stem + '_pages.csv')
-    fieldnames = ['book_id', 'page_id', 'n_gt', 'n_pred', 'edit_distance', 'ned',
+    fieldnames = ['book_id', 'page_id', 'n_gt', 'n_pred', 'edit_distance', 'nes',
                   'recall_at_5', 'recall_at_10', 'r5_correct', 'r5_total',
                   'r10_correct', 'r10_total', 'emr', 'order_cer', 'e2e_cer',
                   'order_cer_errors', 'order_cer_gt_chars', 'e2e_cer_errors', 'e2e_cer_gt_chars']
@@ -414,7 +425,8 @@ def main(argv: list[str] | None = None) -> None:
         return f'{v * 100:.2f}%' if v is not None else 'N/A'
     print('\n--- KU2OCR reading-order evaluation ---')
     print(f'Pages: {overall["pages"]}, GT instances: {overall["characters"]}')
-    print(f'Macro NED:   {fmt(overall["macro_ned"])}')
+    print(f'Macro NES:   {fmt(overall["macro_nes"])} (higher is better)')
+    print(f'Micro NES:   {fmt(overall["micro_nes"])} (higher is better)')
     print(f'Micro R@5:   {fmt(overall["recall_at_5_micro"])}')
     print(f'Micro R@10:  {fmt(overall["recall_at_10_micro"])}')
     print(f'EMR:         {fmt(overall["emr"])}')

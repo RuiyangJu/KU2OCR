@@ -22,12 +22,12 @@ def _text_label(value) -> str:
     if any(0xD800 <= ord(char) <= 0xDFFF for char in value):
         raise ValueError("Character label contains a Unicode surrogate")
     if value.upper().startswith("U+"):
-        if not re.fullmatch(r"U\+[0-9A-Fa-f]{4,6}", value, re.IGNORECASE):
+        if not re.fullmatch(r"U\+[0-9A-Fa-f]{4,6}(?:_U\+[0-9A-Fa-f]{4,6})*", value, re.IGNORECASE):
             raise ValueError(f"Invalid Unicode label: {value!r}")
-        codepoint = int(value[2:], 16)
-        if codepoint > 0x10FFFF or 0xD800 <= codepoint <= 0xDFFF:
+        codepoints = [int(part[2:], 16) for part in value.split("_")]
+        if any(codepoint > 0x10FFFF or 0xD800 <= codepoint <= 0xDFFF for codepoint in codepoints):
             raise ValueError(f"Invalid Unicode code point: {value!r}")
-        return chr(codepoint)
+        return "".join(chr(codepoint) for codepoint in codepoints)
     return value
 
 
@@ -231,10 +231,6 @@ def group_columns(rows, column_factor=0.8):
     return columns
 
 
-def _inline_key(row):
-    return (row['cy'], -row['cx'], row['y'], row['x'], row['w'], row['h'])
-
-
 def _inline_size(row):
     return math.sqrt(row['w']) * math.sqrt(row['h'])
 
@@ -251,7 +247,7 @@ def _inline_stats(items):
 
 def _inline_runs(items):
     """Keep distant short notes as separate insertions in their host column."""
-    items = sorted(items, key=_inline_key)
+    items = sorted(items, key=_geometry_key)
     height = _median(r['h'] for r in items)
     runs = [[items[0]]]
     bottom = items[0]['y'] + items[0]['h']
@@ -270,7 +266,7 @@ def _inline_pair_units(items, block_width, block_height, block_size):
     complete right track, then the complete left track. Dense or ambiguous
     center distributions keep the original top-to-bottom order.
     """
-    ordered = sorted(items, key=_inline_key)
+    ordered = sorted(items, key=_geometry_key)
     pairs = []
     for index, left in enumerate(ordered):
         if left['w'] > 1.2 * block_width or left['h'] > 1.6 * block_height:
@@ -313,7 +309,7 @@ def _inline_pair_units(items, block_width, block_height, block_size):
         local = [r for r in ordered if top <= r['cy'] <= bottom]
         if len(local) < 4:
             continue
-        by_x = sorted(local, key=lambda r: (r['cx'], _inline_key(r)))
+        by_x = sorted(local, key=lambda r: (r['cx'], _geometry_key(r)))
         gaps = [(by_x[i + 1]['cx'] - by_x[i]['cx'], i + 1)
                 for i in range(1, len(by_x) - 2)]
         if not gaps:
@@ -337,11 +333,11 @@ def _inline_pair_units(items, block_width, block_height, block_size):
         if any(max(r['cx'] for r in track) - min(r['cx'] for r in track)
                > .9 * local_width for track in (left_track, right_track)):
             continue
-        units.append(sorted(right_track, key=_inline_key) + sorted(left_track, key=_inline_key))
+        units.append(sorted(right_track, key=_geometry_key) + sorted(left_track, key=_geometry_key))
     return units
 
 
-def _order_columns_with_annotations(columns, column_factor=.8):
+def _order_columns_with_annotations(columns):
     """Return original rows, preserving ordinary column ordering by default.
 
     Short smaller columns can attach to a long adjacent body column. Right
@@ -415,11 +411,11 @@ def _order_columns_with_annotations(columns, column_factor=.8):
         combined = base + left_notes
         units = _inline_pair_units(combined, width, height, size)
         consumed = {id(r) for unit in units for r in unit}
-        events = [(min(r['cy'] for r in unit), min(_inline_key(r) for r in unit), unit)
+        events = [(min(r['cy'] for r in unit), min(_geometry_key(r) for r in unit), unit)
                   for unit in units]
-        events.extend((r['cy'], _inline_key(r), [r])
+        events.extend((r['cy'], _geometry_key(r), [r])
                       for r in combined if id(r) not in consumed)
-        events.extend((min(r['cy'] for r in run), min(_inline_key(r) for r in run), run)
+        events.extend((min(r['cy'] for r in run), min(_geometry_key(r) for r in run), run)
                       for run in right_runs)
         events.sort(key=lambda event: (event[0], event[1]))
         out.extend(r for _, _, event in events for r in event)
@@ -576,7 +572,7 @@ def order_block(block, column_factor=0.8, *, inline_layout=True):
     if not isinstance(inline_layout, bool):
         raise ValueError("inline_layout must be a boolean")
     if inline_layout:
-        return _order_columns_with_annotations(columns, column_factor)
+        return _order_columns_with_annotations(columns)
     return [row for column in columns for row in sorted(column["items"], key=_geometry_key)]
 
 

@@ -108,7 +108,7 @@ def run_epoch(model, loader, device, optimizer=None, grad_clip=0.0, *, progress_
 
 @torch.no_grad()
 def evaluate_model(model, loader, device, *, progress_desc=None):
-    """Use the same page-macro NED as the standalone evaluator for selection."""
+    """Use the evaluator's macro NES for selection; higher is better."""
     scores = []
     with tqdm(loader, desc=progress_desc, unit='batch', dynamic_ncols=True,
               disable=progress_desc is None) as progress:
@@ -121,7 +121,7 @@ def evaluate_model(model, loader, device, *, progress_desc=None):
                 progress.set_postfix(pages=len(scores), refresh=False)
     if not scores:
         return 0.
-    return summarise(scores, has_order_cer=False, has_e2e_cer=False)['macro_ned']
+    return summarise(scores, has_order_cer=False, has_e2e_cer=False)['macro_nes']
 
 
 def train_main(args):

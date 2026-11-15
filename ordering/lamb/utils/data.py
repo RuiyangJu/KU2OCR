@@ -128,6 +128,21 @@ def _dimensions(row: dict) -> tuple[float, float]:
     return values[0], values[1]
 
 
+def _resolve_image_path(path: Path) -> Path:
+    """Read legacy detection/dataset paths after its move to dataset_codh.
+
+    Resolve at runtime so existing annotation files and their hashes stay intact.
+    """
+    path = path.resolve()
+    if (not path.is_file() and path.parent.name == 'images'
+            and path.parent.parent.name == 'dataset'
+            and path.parent.parent.parent.name == 'detection'):
+        relocated = path.parent.parent.with_name('dataset_codh') / 'images' / path.name
+        if relocated.is_file():
+            return relocated
+    return path
+
+
 def _normalise_row(row: dict, image_root: Path) -> dict:
     if not isinstance(row, dict):
         raise ValueError('Each page must be an object')
@@ -147,7 +162,7 @@ def _normalise_row(row: dict, image_root: Path) -> dict:
         normalised['image_width'], normalised['image_height'] = width, height
     image = row.get('image_path')
     if image:
-        normalised['image_path'] = str((image_root / str(image)).resolve())
+        normalised['image_path'] = str(_resolve_image_path(image_root / str(image)))
     normalised['bbox_format'] = 'xyxy'
     return normalised
 
@@ -225,7 +240,7 @@ def load_pages(path: str | Path, dataset_root: str | Path | None = None) -> Iter
                         raise ValueError(f'Manifest/annotation {key} mismatch: {annotation_path}')
                 if entry.get('num_instances') and int(entry['num_instances']) != len(row['characters']):
                     raise ValueError(f'Manifest/annotation candidate count mismatch: {annotation_path}')
-                if entry.get('image_path') and (root / entry['image_path']).resolve() != Path(row['image_path']):
+                if entry.get('image_path') and _resolve_image_path(root / entry['image_path']) != Path(row['image_path']):
                     raise ValueError(f'Manifest/annotation image path mismatch: {annotation_path}')
                 yield row
     elif file.suffix.lower() == '.txt':

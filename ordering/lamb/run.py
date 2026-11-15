@@ -14,7 +14,7 @@ from .cli import _predict_rows, run_prediction
 def make_parser():
     parser = argparse.ArgumentParser(description='Predict character reading order; score with ordering/evaluate.py')
     parser.add_argument('--method', choices=('simple', 'adaptive', 'deep_ar'), required=True)
-    parser.add_argument('--input', default=str(Path(__file__).resolve().parents[1] / 'dataset'),
+    parser.add_argument('--input', default=str(Path(__file__).resolve().parents[1] / 'dataset_codh'),
                         help='JSONL, canonical dataset, manifest CSV, fold TXT, or annotation JSON; GT order is optional')
     parser.add_argument('--dataset-root', default=None)
     parser.add_argument('--output', default=None, help='Default: results/{method}_predictions.jsonl')
@@ -26,7 +26,6 @@ def make_parser():
     parser.add_argument('--adaptive-interpretation', choices=('literal', 'same-column'), default='same-column')
     parser.add_argument('--warichu-overlap', type=float, default=0.55)
     return parser
-
 
 
 def _prepare_args(args):
