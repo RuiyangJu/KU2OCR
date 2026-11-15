@@ -23,7 +23,7 @@ Run OCR inference on input images:
       --batch-size 1
   ```
 
-## System Training
+## Model Training
 <details>
 <summary><b>Training and Validation Details</b></summary>
 
