@@ -34,6 +34,20 @@ python predict.py \
 --batch-size: Number of images processed per batch.
 ```
 
+### Visualization
+Visualize the OCR results using the following command:
+
+```
+python visual.py \
+  --input output/run \
+  --output1 output/overlay \
+  --output2 output/text_image
+```
+
+The visualization results are saved in two directories:
+- `overlay/`: OCR results overlaid on the original images.
+- `text_image/`: Recognized text rendered in black on a white background.
+
 ## 🌐 KU²OCR-Web
 We provide a web version of KU²OCR. You can find source code [here](https://github.com/RuiyangJu/KU2-OCR-Web).
 
