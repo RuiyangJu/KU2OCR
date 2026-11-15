@@ -119,11 +119,9 @@ def load_model(args):
     try:
         from transformers import AutoImageProcessor, AutoModel
     except ImportError as exc:
-        hint = ("This setup was verified with huggingface-hub==1.33.0; install it with "
-                "python -m pip install 'huggingface-hub==1.33.0'."
-                if "huggingface-hub" in str(exc)
-                else "Check dependencies with python -m pip check.")
-        raise RuntimeError(f"Cannot import Transformers: {exc}. {hint}") from exc
+        raise RuntimeError(
+            f"Cannot import Transformers: {exc}. Check dependencies with python -m pip check."
+        ) from exc
     path = prepare_model_path(args)
     processor = AutoImageProcessor.from_pretrained(str(path), backend="pil", local_files_only=True)
     model = AutoModel.from_pretrained(str(path), dtype=torch.float32,
@@ -194,7 +192,7 @@ def save_results(output_dir, row):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--dataset_root", "--root_dir", type=Path, default=BASE_DIR / "dataset_ood")
+    parser.add_argument("--dataset_root", "--root_dir", type=Path, default=BASE_DIR / "dataset_hi")
     parser.add_argument("--labels_csv", type=Path, help="Defaults to dataset_root/labels.csv; relative paths resolve there.")
     parser.add_argument("--model_dir", type=Path, default=BASE_DIR / "models/Metom")
     parser.add_argument("--repo_id", default="SakanaAI/Metom")

@@ -69,7 +69,7 @@ def save_results(output_dir, results):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--dataset_root", type=Path, default=BASE_DIR / "dataset_ood")
+    parser.add_argument("--dataset_root", type=Path, default=BASE_DIR / "dataset_hi")
     parser.add_argument("--checkpoint", type=Path, nargs="+",
                         help="Explicit best.pth files for one model/method; infer method when omitted.")
     parser.add_argument("--checkpoint_root", type=Path, default=BASE_DIR / "outputs/kd_fivefold")

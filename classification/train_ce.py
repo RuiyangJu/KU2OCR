@@ -398,7 +398,7 @@ def main():
     parser.add_argument(
         "--output_dir",
         type=str,
-        default="./outputs",
+        default=str(Path(__file__).resolve().parent / "outputs" / "ce_fivefold"),
     )
     parser.add_argument(
         "--no_pretrained",

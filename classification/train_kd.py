@@ -2,7 +2,6 @@ import argparse
 import csv
 import json
 import math
-import os
 import random
 import shutil
 import time
@@ -22,7 +21,7 @@ from train_ce import (EarlyStopping, KuzushijiDataset, SquarePad, accuracy_topk,
                       build_model, build_transforms, seed_worker, validate)
 from test_metom import load_model, model_classes
 from packed_dataset import PackedKuzushijiDataset, load_manifest, stage_local_cache
-from distillation_methods import METHODS, COMPONENTS, MaskedDistillationLoss, MaskedKDLoss
+from distillation_methods import METHODS, COMPONENTS, MaskedDistillationLoss
 
 
 BASE_DIR = Path(__file__).absolute().parent
@@ -390,7 +389,7 @@ def train_one_epoch(model, teacher, loader, kd_loss, optimizer, device, scaler,
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--dataset_root", default=str(BASE_DIR / "dataset"))
+    parser.add_argument("--dataset_root", default=str(BASE_DIR / "dataset_codh"))
     parser.add_argument("--model", required=True,
                         choices=["resnet18", "efficientnet_b0", "mobilenet_v3_large"])
     parser.add_argument("--fold", type=int, required=True, choices=range(5))

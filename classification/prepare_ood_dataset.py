@@ -129,8 +129,8 @@ def prepare_dataset(dataset_root, classes, verify_images=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--dataset_root", type=Path, default=BASE_DIR / "dataset_ood")
-    parser.add_argument("--classes_json", type=Path, default=BASE_DIR / "dataset/classes.json")
+    parser.add_argument("--dataset_root", type=Path, default=BASE_DIR / "dataset_hi")
+    parser.add_argument("--classes_json", type=Path, default=BASE_DIR / "dataset_codh/classes.json")
     parser.add_argument("--verify_images", action="store_true",
                         help="Check every image path exists; can be slow on network storage.")
     args = parser.parse_args()
