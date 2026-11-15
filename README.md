@@ -494,7 +494,7 @@ python crop/opencv.py \
 
 **RoIAlign:**
 ```
-python crop/roialigh.py \
+python crop/roialign.py \
   --image_dir path/to/page_images \
   --labels_dir path/to/yolo_labels \
   --save_root crop/outputs/roi_align \
