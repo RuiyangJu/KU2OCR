@@ -364,7 +364,7 @@ All distilled students below use the **4,328-class CODH output vocabulary** and 
 | ResNet-18 | SKD | 47.01 ± 0.38 | 66.88 ± 0.28 |
 
 ### Epoch Selection
-For the final **ResNet-18 + KD** configuration, we selected **97 epochs** by maximizing the unweighted mean **CODH validation Top-1 accuracy** across the five training curves, considering epochs available in all five folds. The peak mean accuracy was **95.68%** at epoch **97**.
+For the final **ResNet-18 + KD** configuration, we selected **97 epochs** by maximizing the unweighted mean **CODH validation Top-1 accuracy** across the five training curves, considering epochs available in all five folds.
 
 <p align="left">
   <img src="images/Epoch_Top1.png" width="640" alt="ResNet-18 with KD: CODH validation Top-1 accuracy across five folds and their mean">
