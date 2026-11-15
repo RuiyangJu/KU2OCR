@@ -52,7 +52,7 @@ We provide a web version of KU²OCR. You can find source code [here](https://git
     pip install -r requirements.txt
   ```
 
-## ① Character Detection
+## 🧩 Character Detection
 ### Data Sources
 We used the [CODH Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/), which provides page images and character-level bounding-box annotations for Japanese historical documents. 
 For the annotation specifications, please refer to the [National Institute of Japanese Literature (NIJL)](https://www.nijl.ac.jp/pages/cijproject/info/dataset.html).
@@ -168,7 +168,7 @@ python end2end/detection/train_base.py \
   --batch 16
 ```
   
-## ② Character Classification
+## 🧩 Character Classification
 ### Data Sources
 #### CODH Kuzushiji Dataset
 - [人文学オープンデータ共同利用センター](https://codh.rois.ac.jp/char-shape/) (Center for Open Data in the Humanities, CODH) provides pre-cropped character images from Japanese historical books. The dataset contains:
@@ -281,7 +281,7 @@ python end2end/detection/train_base.py \
       --batch_size 512
   ```
   
-## ③ Reading Order Prediction
+## 🧩 Reading Order Prediction
 #### Five-fold Train
 ```
   for fold in 0 1 2 3 4; do
