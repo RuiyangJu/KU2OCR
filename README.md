@@ -32,6 +32,8 @@ python predict.py \
 ```
 
 ## KU²OCR-Web
+We provide a web version of KU²OCR. You can find source code [here](https://github.com/RuiyangJu/KU2-OCR-Web).
+
 <p align="left">
   <img src="images/web.png" width="640" alt="KU²OCR-Web">
 </p>
