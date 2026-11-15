@@ -181,9 +181,8 @@ The CODH character-crop dataset used in our classification experiments contains:
 #### HI Kuzushiji Dataset
 The [Historiographical Institute, The University of Tokyo](https://lab.hi.u-tokyo.ac.jp/datasets/kuzushiji) provides cropped Kuzushiji character images from Japanese historical documents. 
 
-| Dataset | Character Classes | Character Images |
-|:--|--:|--:|
-| HI Kuzushiji | 5,896 | 325,261 |
+- **5,896 Unicode character classes**;
+- **325,261 character images**.
 
 For the CODH-based model comparisons, HI served as an external, out-of-domain (OOD) evaluation dataset. Model training and per-epoch validation used the CODH training and validation splits.
 
