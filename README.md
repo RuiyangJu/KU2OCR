@@ -60,12 +60,12 @@ We provide a web version of KU²OCR. You can find source code [here](https://git
 <summary><b>Training and Validation Details</b></summary>
 
 ## Environment
-  ```
-    git clone https://github.com/RuiyangJu/KU2-OCR.git
-    conda create -n KU2OCR python=3.10
-    conda activate KU2OCR
-    pip install -r requirements.txt
-  ```
+```
+git clone https://github.com/RuiyangJu/KU2-OCR.git
+conda create -n KU2OCR python=3.10
+conda activate KU2OCR
+pip install -r requirements.txt
+```
 
 ## 🧩 Character Detection
 ### Data Sources
