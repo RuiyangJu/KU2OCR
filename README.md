@@ -40,7 +40,7 @@ We provide a web version of KU²OCR. You can find source code [here](https://git
   <img src="images/web.png" width="640" alt="KU²OCR-Web">
 </p>
 
-## Model Training
+## ⚙️ Model Training
 <details>
 <summary><b>Training and Validation Details</b></summary>
 
