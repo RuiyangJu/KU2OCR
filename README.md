@@ -93,8 +93,6 @@ We evaluated **YOLOv8-L, YOLOv9-C, YOLOv10-L, YOLO11-L, and YOLOv12-L** using th
 #### Five-fold Training
 ```
 for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
-  batch=16
-
   case "$model" in
     yolov8l)  version=v8 ;;
     yolov9c)  version=v9 ;;
