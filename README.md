@@ -29,8 +29,9 @@
       --out_csv end2end/outputs/batch/evaluation.csv
   ```
 
+## Training
 <details>
-<summary><b>Click to expand model and epoch selection details</b></summary>
+<summary><b>Details of our system training and validation</b></summary>
   
 ## ① Character Detection
 ### Final Model Training
