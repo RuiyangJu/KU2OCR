@@ -23,13 +23,15 @@ python predict.py \
   --batch-size 1
 ```
 
-### Arguments:
+### Arguments
 ```
 --source: Path to an input image or a directory containing images.
 --output: Directory for saving OCR results.
 --device: Device used for inference (e.g., 0 for GPU 0).
 --batch-size: Number of images processed per batch.
 ```
+
+## KU²OCR-Web
 
 ## Model Training
 <details>
