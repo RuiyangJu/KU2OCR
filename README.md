@@ -32,7 +32,15 @@
 ## Training
 <details>
 <summary><b>Details of our system training and validation</b></summary>
-  
+
+## Environment
+  ```
+    git clone https://github.com/RuiyangJu/KU2-OCR.git
+    conda create -n KU2OCR python=3.10
+    conda activate KU2OCR
+    pip install -r requirements.txt
+  ```
+
 ## ① Character Detection
 ### Final Model Training
 - We trained the final detection model on all **5,409 page images** with **1,086,287 character-level bounding-box annotations** from the [CODH Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/), using **YOLO11-L** for **177 epochs**.
