@@ -18,7 +18,7 @@ Run OCR inference on an input image or a directory of images:
 ```
 python predict.py \
   --source path/to/img \
-  --output outputs/ \
+  --output path/to/output \
   --device 0 \
   --batch-size 1
 ```
