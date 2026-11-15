@@ -1,6 +1,6 @@
 # KU²OCR: Efficient OCR for Japanese Historical Books
 
-<p align="center">
+<p align="left">
   <img src="images/logo.png" width="1024" alt="KU²OCR Logo">
 </p>
   
@@ -32,7 +32,7 @@ python predict.py \
 ```
 
 ## KU²OCR-Web
-<p align="center">
+<p align="left">
   <img src="images/web.png" width="640" alt="KU²OCR-Web">
 </p>
 
