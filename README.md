@@ -392,7 +392,57 @@ python end2end/classification/train_base.py \
   --device cuda \
   --batch_size 512
 ```
+
+## 🧩 Character Patch Extraction
+### Character Cropping
+We evaluate three character cropping methods: **Pillow** and **OpenCV** on CPU, and **RoIAlign** on GPU. 
+
+All methods extract character patches resized to 64 × 64 pixels.
+
+**Pillow:**
+```
+python crop/pil.py \
+  --image_dir path/to/page_images \
+  --labels_dir path/to/yolo_labels \
+  --save_root crop/outputs/pil \
+  --image_size 64
+```
+
+**OpenCV:**
+```
+python crop/opencv.py \
+  --image_dir path/to/page_images \
+  --labels_dir path/to/yolo_labels \
+  --save_root crop/outputs/opencv \
+  --image_size 64
+```
+
+**RoIAlign:**
+```
+python crop/roialign.py \
+  --image_dir path/to/page_images \
+  --labels_dir path/to/yolo_labels \
+  --save_root crop/outputs/roi_align \
+  --device 0 \
+  --precision fp32 \
+  --image_size 64 \
+  --save_format both
+```
+
+### Cropping Evaluation
+We compare the three cropping methods using identical ground-truth bounding boxes across five validation folds. 
+
+The extracted 64 × 64 character patches are classified using the corresponding knowledge-distilled ResNet-18 models.
+
+Latency is measured in milliseconds per page image on an Intel Core i5-11600K CPU or an NVIDIA RTX A5000 GPU, excluding classifier inference.
   
+| Metric | Pillow | OpenCV | RoIAlign |
+|:--|--:|--:|--:|
+| **Device** | CPU | CPU | GPU |
+| **Latency (ms/page)** | 22.34 ± 2.00 | **12.05 ± 0.99** | 12.44 ± 1.78 |
+| **Top-1 Accuracy (%)** | 95.68 ± 0.73 | 95.64 ± 0.72 | **95.69 ± 0.72** |
+| **Top-5 Accuracy (%)** | **99.42 ± 0.13** | 99.41 ± 0.13 | **99.42 ± 0.13** |
+
 ## 🧩 Reading Order Prediction
 #### Five-fold Train
 ```
@@ -467,56 +517,6 @@ python end2end/classification/train_base.py \
           --output "results/ours/fold${fold}_evaluation.json" 
   done
 ```
-
-## 🧩 Character Patch Extraction
-### Character Cropping
-We evaluate three character cropping methods: **Pillow** and **OpenCV** on CPU, and **RoIAlign** on GPU. 
-
-All methods extract character patches resized to 64 × 64 pixels.
-
-**Pillow:**
-```
-python crop/pil.py \
-  --image_dir path/to/page_images \
-  --labels_dir path/to/yolo_labels \
-  --save_root crop/outputs/pil \
-  --image_size 64
-```
-
-**OpenCV:**
-```
-python crop/opencv.py \
-  --image_dir path/to/page_images \
-  --labels_dir path/to/yolo_labels \
-  --save_root crop/outputs/opencv \
-  --image_size 64
-```
-
-**RoIAlign:**
-```
-python crop/roialign.py \
-  --image_dir path/to/page_images \
-  --labels_dir path/to/yolo_labels \
-  --save_root crop/outputs/roi_align \
-  --device 0 \
-  --precision fp32 \
-  --image_size 64 \
-  --save_format both
-```
-
-### Cropping Evaluation
-We compare the three cropping methods using identical ground-truth bounding boxes across five validation folds. 
-
-The extracted 64 × 64 character patches are classified using the corresponding knowledge-distilled ResNet-18 models.
-
-Latency is measured in milliseconds per page image on an Intel Core i5-11600K CPU or an NVIDIA RTX A5000 GPU, excluding classifier inference.
-  
-| Metric | Pillow | OpenCV | RoIAlign |
-|:--|--:|--:|--:|
-| **Device** | CPU | CPU | GPU |
-| **Latency (ms/page)** | 22.34 ± 2.00 | **12.05 ± 0.99** | 12.44 ± 1.78 |
-| **Top-1 Accuracy (%)** | 95.68 ± 0.73 | 95.64 ± 0.72 | **95.69 ± 0.72** |
-| **Top-5 Accuracy (%)** | **99.42 ± 0.13** | 99.41 ± 0.13 | **99.42 ± 0.13** |
 
 ## 🧩 Resgion Score Map
 ### Train CRAFT on CODH Dataset
