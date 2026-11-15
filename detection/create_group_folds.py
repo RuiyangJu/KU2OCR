@@ -7,7 +7,7 @@ from collections import defaultdict
 from pathlib import Path
 
 
-DATASET_DIR = Path(__file__).absolute().parent / "dataset"
+DATASET_DIR = Path(__file__).resolve().parent / "dataset_codh"
 IMAGE_DIR = DATASET_DIR / "images"
 LABEL_DIR = DATASET_DIR / "labels"
 FOLDS_DIR = DATASET_DIR / "folds"
@@ -143,15 +143,15 @@ def main() -> None:
         )
         train_images = sorted(all_images - set(val_images))
         (fold_dir / "train.txt").write_text(
-            "".join(f"{path}\n" for path in train_images), encoding="utf-8"
+            "".join(f"./../../images/{path.name}\n" for path in train_images), encoding="utf-8"
         )
         (fold_dir / "val.txt").write_text(
-            "".join(f"{path}\n" for path in val_images), encoding="utf-8"
+            "".join(f"./../../images/{path.name}\n" for path in val_images), encoding="utf-8"
         )
         (fold_dir / "data.yaml").write_text(
-            "path: " + str(DATASET_DIR.absolute()) + "\n"
-            f"train: folds/fold{fold_index}/train.txt\n"
-            f"val: folds/fold{fold_index}/val.txt\n\n"
+            "# Paths are relative to this YAML; image lists are relative to each TXT.\n"
+            "train: train.txt\n"
+            "val: val.txt\n\n"
             "names:\n"
             "  0: text\n",
             encoding="utf-8",
