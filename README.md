@@ -468,7 +468,7 @@ python end2end/classification/train_base.py \
   done
 ```
 
-## Resgion Score Map
+## 🧩 Resgion Score Map
 ### Train CRAFT on CODH Dataset
 ```
   python end2end/regionscore/train.py --output end2end/runs/resnet50_codh_50k
