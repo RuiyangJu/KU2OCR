@@ -4,8 +4,7 @@
      <img src="images/logo.png" width="1024" title="details">
   </p>
   
-## End-to-end OCR
-### Environment
+## Installation
   ```
     conda create -n KU2OCR python=3.10
     conda activate KU2OCR
