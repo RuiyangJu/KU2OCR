@@ -12,7 +12,7 @@
     pip install -r requirements.txt
   ```
 
-### Process Images in Batches (e.g. Batch Size = 1)
+## Usage (e.g. Batch Size = 1)
   ```
     python end2end/predict.py \
       --source path/to/img \
