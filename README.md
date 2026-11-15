@@ -23,7 +23,7 @@ python predict.py \
   --batch-size 1
 ```
 
-### Arguments
+#### Arguments
 ```
 --source: Path to an input image or a directory containing images.
 --output: Directory for saving OCR results.
