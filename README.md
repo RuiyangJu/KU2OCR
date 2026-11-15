@@ -171,17 +171,20 @@ python end2end/detection/train_base.py \
 ## 🧩 Character Classification
 ### Data Sources
 #### CODH Kuzushiji Dataset
-- [人文学オープンデータ共同利用センター](https://codh.rois.ac.jp/char-shape/) (Center for Open Data in the Humanities, CODH) provides pre-cropped character images from Japanese historical books. The dataset contains:
-  - 44 Japanese historical books;
-  - 4,328 Unicode character classes;
-  - 1,086,326 character images.
+The [Center for Open Data in the Humanities (CODH)](https://codh.rois.ac.jp/char-shape/) provides pre-cropped character images from Japanese historical books. 
+The CODH character-crop dataset used in our classification experiments contains:
+
+- **44 Japanese historical books**;
+- **4,328 Unicode character classes**;
+- **1,086,326 character images**.
 
 #### HI Kuzushiji Dataset
-- [東京大学史料編纂所](https://lab.hi.u-tokyo.ac.jp/datasets/kuzushiji) (Historiographical Institute, The University of Tokyo) provides cropped Kuzushiji character images from Japanese historical documents.
+The [Historiographical Institute, The University of Tokyo](https://lab.hi.u-tokyo.ac.jp/datasets/kuzushiji) provides cropped Kuzushiji character images from Japanese historical documents. 
+We used the **2023-03-27 release** ([DOI: 10.57459/hi.34.kuzushiji](https://doi.org/10.57459/hi.34.kuzushiji)).
 
-  | Dataset | Character Classes | Character Images |
-  |:--|--:|--:|
-  | HI Kuzushiji | 5,896 | 325,261 |
+| Dataset | Character Classes | Character Images |
+|:--|--:|--:|
+| HI Kuzushiji | 5,896 | 325,261 |
 
 - For the CODH-based model comparison experiments, we used the HI dataset as an external, out-of-domain (OOD) validation set. For final model training, we combined the CODH and HI datasets, yielding **1,411,587 character images** across **6,781 unique character classes**.
 
