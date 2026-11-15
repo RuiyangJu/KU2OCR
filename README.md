@@ -134,28 +134,22 @@ done
   | YOLO11-L | **25.28** | 86.6 | **7.50 ± 0.03** | 98.28 ± 0.43 | 97.96 ± 0.67 | **98.74 ± 0.48** | 88.26 ± 1.43 |
   | YOLOv12-L | 26.39 | **82.1** | 10.53 ± 0.10 | 98.16 ± 0.46 | 97.98 ± 0.71 | 98.70 ± 0.60 | **88.34 ± 1.45** |
 
-  | Model | Params (M) | FLOPs (G) | Latency@A5000 (ms) | Precision (%) | Recall (%) | AP<sub>50</sub> (%) | AP<sub>50–95</sub> (%) |
-|:--|--:|--:|--:|--:|--:|--:|--:|--:|
-| YOLOv8-L | 43.61 | 164.8 | 8.09 ± 0.04 | 98.26 ± 0.43 | **98.08 ± 0.61** | 98.72 ± 0.55 | 88.02 ± 1.59 |
-| YOLOv9-C | 25.32 | 102.3 | 7.86 ± 0.04 | 98.26 ± 0.49 | 98.02 ± 0.61 | 98.70 ± 0.56 | 87.96 ± 1.53 |
-| YOLOv10-L | 25.72 | 126.3 | 7.84 ± 0.02 | **98.40 ± 0.39** | 94.76 ± 1.32 | 97.08 ± 0.49 | 87.18 ± 1.59 |
-| YOLO11-L | **25.28** | 86.6 | **7.50 ± 0.03** | 98.28 ± 0.43 | 97.96 ± 0.67 | **98.74 ± 0.48** | 88.26 ± 1.43 |
-| YOLOv12-L | 26.39 | **82.1** | 10.53 ± 0.10 | 98.16 ± 0.46 | 97.98 ± 0.71 | 98.70 ± 0.60 | **88.34 ± 1.45** |
-
 #### Epoch Selection
-- The final training duration was set to **177 epochs**, corresponding to the peak mean validation AP<sub>50–95</sub> across the five folds for **YOLO11-L**.
-  <p align="left">
-     <img src="images/Epoch_AP50_95.png" width="640" title="details">
-  </p>
+We selected **177 epochs** by maximizing the unweighted mean validation AP<sub>50–95</sub> across the five YOLO11-L training curves, considering epochs available in all five folds.
+
+<p align="left">
+  <img src="images/Epoch_AP50_95.png" width="640" alt="Mean validation AP50–95 across five YOLO11-L folds">
+</p>
 
 ### Final Model Training
-- We trained the final detection model on all **5,409 page images** with **1,086,287 character-level bounding-box annotations** from the [CODH Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/), using **YOLO11-L** for **177 epochs**.
-  ```
-    python end2end/detection/train_base.py \
-      --imgsz 1280 \
-      --device 0 \
-      --batch 16
-  ```
+After architecture and epoch selection, we trained **YOLO11-L from scratch** on all **5,409 page images**, containing **1,086,287 character-level bounding boxes**, for **177 epochs**.
+```
+python end2end/detection/train_base.py \
+  --data detection/dataset_codh/folds/fold0/data.yaml \
+  --imgsz 1280 \
+  --device 0 \
+  --batch 16
+```
   
 ## ② Character Classification
 ### Final Model Training
