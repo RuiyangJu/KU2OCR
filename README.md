@@ -5,7 +5,8 @@
 </p>
   
 ## Installation
-Download our system [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQC5P0aL2h3eQKgA_pRkrFwAAT7OLGPq-9xoMOtNWocGkf0?e=FV6TYW).
+Download the KU²OCR system from [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQC5P0aL2h3eQKgA_pRkrFwAAT7OLGPq-9xoMOtNWocGkf0?e=FV6TYW).
+Create a Conda environment and install the required dependencies:
 ```
 conda create -n KU2OCR python=3.10
 conda activate KU2OCR
@@ -13,13 +14,21 @@ pip install -r requirements.txt
 ```
 
 ## Usage
-Run OCR inference on input images:
+Run OCR inference on an input image or a directory of images:
 ```
 python predict.py \
   --source path/to/img \
   --output outputs/batch \
   --device 0 \
   --batch-size 1
+```
+
+### Arguments:
+```
+--source: Path to an input image or a directory containing images.
+--output: Directory for saving OCR results.
+--device: Device used for inference (e.g., 0 for GPU 0).
+--batch-size: Number of images processed per batch.
 ```
 
 ## Model Training
