@@ -1,3 +1,5 @@
+"""Compare crop preprocessing latency and downstream classification accuracy."""
+
 import argparse
 from collections import Counter
 import csv
@@ -20,7 +22,7 @@ _spec.loader.exec_module(reference)
 STAGES = ('input_transfer', 'crop', 'normalize_transfer', 'preprocess', 'latency')
 LATENCY_SCOPE = 'decoded_document_to_classifier_input'
 RESULT_SCHEMA_VERSION = 3
-IMPLEMENTATION = 'batched_cpu_uint8_roi_v1'
+IMPLEMENTATION = 'batched_cpu_uint8_roi_fp32_v2'
 METHODS = ('pil', 'opencv', 'roi_align')
 
 
@@ -29,7 +31,6 @@ def write_json(path, value):
     temporary = path.with_suffix(path.suffix + '.tmp')
     temporary.write_text(json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False), encoding='utf-8')
     temporary.replace(path)
-
 
 
 def append_fold_summary(path, row):
@@ -166,6 +167,8 @@ def benchmark_worker(job):
     cuda = device.type == 'cuda'
     if job['method'] == 'roi_align' and not cuda:
         raise ValueError('roi_align comparison requires a CUDA device')
+    if job['method'] == 'roi_align' and job['precision'] != 'fp32':
+        raise ValueError('ROIAlign evaluation requires FP32 inputs and classifier weights')
     dtype = torch.float16 if job['precision'] == 'fp16' else torch.float32
     checkpoint = load_checkpoint(Path(job['checkpoint']), expected_method='kd')
     if checkpoint['model_name'] != 'resnet18' or checkpoint['fold'] != job['fold']:
@@ -377,7 +380,7 @@ def benchmark_worker(job):
         }[job['method']] + '; excludes input preparation and tensor normalization',
         classification_definition='after stopping latency, evaluate the same prepared pixel tensor with ResNet18-KD for Top-1/Top-5',
         precision_definition='FP16 weights/inputs without autocast' if dtype == torch.float16 else 'FP32 weights/inputs',
-        roi_precision_definition='uint8 page upload; FP32 canvas sampling and normalization, then cast to classifier precision',
+        roi_precision_definition='uint8 page upload; FP32 canvas sampling, normalization, output and classifier weights',
         cpu_normalization_definition='batched CPU FP32 /255, subtract mean, divide std; cast/upload after normalization',
         accuracy_definition='micro over ALL GT characters per run; unknown Unicode counts as incorrect; repeated runs averaged',
         fold_definition='book-disjoint validation fold for each checkpoint; each document evaluated once per run',
@@ -448,14 +451,15 @@ def parse_args():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--methods', '--method', choices=METHODS, nargs='+', default=list(METHODS))
     parser.add_argument('--folds', type=int, nargs='+', choices=range(5), default=list(range(5)))
-    parser.add_argument('--dataset-root', '--dataset_root', type=Path, default=BASE_DIR / 'detection/dataset')
+    parser.add_argument('--dataset-root', '--dataset_root', type=Path, default=BASE_DIR / 'detection/dataset_codh')
     parser.add_argument('--codh-root', '--codh_root', type=Path, default=BASE_DIR.parent / 'codh_dataset')
-    parser.add_argument('--book-splits', type=Path, default=BASE_DIR / 'classification/dataset/book_splits.json')
+    parser.add_argument('--book-splits', type=Path, default=BASE_DIR / 'classification/dataset_codh/book_splits.json')
     parser.add_argument('--checkpoint-root', '--checkpoint_root', type=Path, default=BASE_DIR / 'classification/outputs/kd_fivefold')
     parser.add_argument('--device', default='0', help='One CUDA index (0 or cuda:0); cpu supports PIL/OpenCV with FP32')
-    parser.add_argument('--precision', choices=['fp16', 'fp32'], default='fp16')
+    parser.add_argument('--precision', choices=['fp16', 'fp32'], default='fp32',
+                        help='Default FP32 for all methods; ROIAlign requires FP32; FP16 is only available for PIL/OpenCV')
     parser.add_argument('--batch', type=int, choices=[1], default=1, help='Documents per call, matching detection/latency.py')
-    parser.add_argument('--batch-size', '--batch_size', type=int, default=512, help='Characters per ResNet18 forward; same for both methods')
+    parser.add_argument('--batch-size', '--batch_size', type=int, default=512, help='Characters per ResNet18 forward; same for all selected methods')
     parser.add_argument('--roi-batch-size', type=int, default=256)
     parser.add_argument('--max-canvas-pixels', type=int, default=4_000_000)
     parser.add_argument('--sampling-ratio', type=int, default=-1)
@@ -464,7 +468,7 @@ def parse_args():
     parser.add_argument('--threads', type=int, default=1, help='Fixed PyTorch/OpenCV CPU thread count')
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--max-images', type=int, help='SMOKE TEST: only first N sorted documents per fold')
-    parser.add_argument('--output', type=Path, default=Path(__file__).resolve().parent / 'outputs/evaluation_optimized',
+    parser.add_argument('--output', type=Path, default=Path(__file__).resolve().parent / 'outputs/evaluation_fp32',
                         help='Latest details per method/fold; completed fold summaries append to summary.csv')
     parser.add_argument('--dry-run', action='store_true', help='Resolve/check folds, paths and model configs, without loading models or writing results')
     parser.add_argument('--worker-job', help=argparse.SUPPRESS)
@@ -474,6 +478,8 @@ def parse_args():
     args.device = args.device.removeprefix('cuda:')
     if args.device != 'cpu' and not args.device.isdigit():
         parser.error('--device must be one CUDA index or cpu')
+    if 'roi_align' in args.methods and args.precision != 'fp32':
+        parser.error('ROIAlign requires --precision fp32; use FP32 for the three-method comparison')
     if args.device == 'cpu' and (args.precision != 'fp32' or 'roi_align' in args.methods):
         parser.error('CPU requires --methods pil and/or opencv with --precision fp32; GPU ROIAlign requires CUDA')
     if len(set(args.methods)) != len(args.methods) or len(set(args.folds)) != len(args.folds):

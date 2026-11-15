@@ -1,3 +1,5 @@
+"""CPU character cropping with NumPy slicing and OpenCV linear resizing."""
+
 import operator
 
 import cv2
@@ -28,9 +30,6 @@ def crop_characters(image, boxes, image_size=64, square_pad=True):
     Each crop is sliced with NumPy, then padded/resized with OpenCV. Invalid
     boxes raise rather than silently dropping a character and shifting GT labels.
     """
-    if (not isinstance(image, np.ndarray) or image.dtype != np.uint8
-            or image.ndim != 3 or image.shape[2] != 3 or min(image.shape[:2]) < 1):
-        raise ValueError('Expected a nonempty RGB uint8 page with shape (H,W,3)')
     return list(crop_character_batch(image, boxes, image_size, square_pad))
 
 

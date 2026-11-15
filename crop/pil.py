@@ -1,3 +1,5 @@
+"""Crop YOLO detections from original pages into classifier-ready RGB images."""
+
 import argparse
 import math
 import os
@@ -169,7 +171,7 @@ def main(args):
         if dets:
             per_img_crop_root = crop_dir / stem
             per_img_crop_root.mkdir(parents=True, exist_ok=True)
-            for cls_id, conf, x1, y1, x2, y2 in dets:
+            for _, _, x1, y1, x2, y2 in dets:
                 patch = safe_crop(img, x1, y1, x2, y2)
                 if patch is None:
                     invalid_boxes += 1
