@@ -6,22 +6,22 @@
   
 ## Installation
 download [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQC5P0aL2h3eQKgA_pRkrFwAAT7OLGPq-9xoMOtNWocGkf0?e=FV6TYW)
-  ```
-    git clone https://github.com/RuiyangJu/KU2-OCR.git
-    conda create -n KU2OCR python=3.10
-    conda activate KU2OCR
-    pip install -r requirements.txt
-  ```
+```
+git clone https://github.com/RuiyangJu/KU2-OCR.git
+conda create -n KU2OCR python=3.10
+conda activate KU2OCR
+pip install -r requirements.txt
+```
 
 ## Usage
 Run OCR inference on input images:
-  ```
-    python end2end/predict.py \
-      --source path/to/img \
-      --output end2end/outputs/batch \
-      --device 0 \
-      --batch-size 1
-  ```
+```
+python end2end/predict.py \
+  --source path/to/img \
+  --output end2end/outputs/batch \
+  --device 0 \
+  --batch-size 1
+```
 
 ## Model Training
 <details>
