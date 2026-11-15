@@ -244,79 +244,140 @@ Students use **64 × 64 RGB inputs**, white square padding, and ImageNet normali
 
 #### Five-fold Training with Cross-Entropy
 ```
-  for model in resnet18 mobilenet_v3_large efficientnet_b0; do
-    for fold in 0 1 2 3 4; do
-      python classification/train_ce.py \
-        --dataset_root ./dataset \
-        --model "$model" \
-        --fold "$fold" \
-        --epochs 100 \
-        --batch_size 128
-    done
+for model in resnet18 mobilenet_v3_large efficientnet_b0; do
+  for fold in 0 1 2 3 4; do
+    python classification/train_ce.py \
+      --dataset_root classification/dataset_codh \
+      --output_dir classification/outputs/ce_fivefold \
+      --model "$model" \
+      --fold "$fold" \
+      --epochs 100 \
+      --batch_size 128 \
+      --image_size 64 \
+      --device cuda
   done
+done
 ```
 
 #### Five-fold Training with Knowledge Distillation
+We evaluated **KD, DKD, DIST, LSKD, and SKD** using METOM as the teacher. 
+
+The student and teacher keep their respective preprocessing and input sizes, with shared geometric augmentation parameters during training.
+
 ```
-  for model in resnet18 mobilenet_v3_large efficientnet_b0; do
-    for method in kd dkd dist lskd skd; do
-      for fold in 0 1 2 3 4; do
-        python classification/train_kd.py \
-          --model "$model" \
-          --method "$method" \
-          --fold "$fold" \
-          --device cuda \
-          --data_backend packed
-      done
+for model in resnet18 mobilenet_v3_large efficientnet_b0; do
+  for method in kd dkd dist lskd skd; do
+    for fold in 0 1 2 3 4; do
+      python classification/train_kd.py \
+        --dataset_root classification/dataset_codh \
+        --output_dir classification/outputs/kd_fivefold \
+        --teacher_dir classification/models/Metom \
+        --model "$model" \
+        --method "$method" \
+        --fold "$fold" \
+        --epochs 100 \
+        --batch_size 512 \
+        --image_size 64 \
+        --temperature 4 \
+        --ce_weight 1 \
+        --kd_weight 1 \
+        --device cuda \
+        --data_backend packed
     done
   done
+done
 ```
 
-#### OOD Validation
-- We evaluated the Metom teacher, the cross-entropy baselines, and the distilled student models on the HI dataset.
-  ```
-    python classification/test_metom.py --device cuda
-    
-    for model in resnet18 mobilenet_v3_large efficientnet_b0; do
-      python classification/test_ce.py \
-        --model "$model"
-    done
-    
-    for model in resnet18 mobilenet_v3_large efficientnet_b0; do
-      for method in kd dkd dist lskd skd; do
-        python classification/test_kd.py \
-          --model "$model" \
-          --method "$method"
-      done
-    done
-  ```
+#### OOD Evaluation
+We evaluated the METOM teacher, CE baselines, and distilled students on **all 325,261 HI images**.
+
+```
+python classification/test_metom.py \
+  --dataset_root classification/dataset_hi \
+  --model_dir classification/models/Metom \
+  --local_files_only \
+  --output_dir classification/outputs/ce_ood_test/metom/full \
+  --device cuda
+
+for model in resnet18 mobilenet_v3_large efficientnet_b0; do
+  python classification/test_ce.py \
+    --dataset_root classification/dataset_hi \
+    --checkpoint_root classification/outputs/ce_fivefold \
+    --output_dir "classification/outputs/ce_ood_test/${model}/full" \
+    --model "$model" \
+    --device cuda
+done
+
+for model in resnet18 mobilenet_v3_large efficientnet_b0; do
+  for method in kd dkd dist lskd skd; do
+    python classification/test_kd.py \
+      --dataset_root classification/dataset_hi \
+      --checkpoint_root classification/outputs/kd_fivefold \
+      --output_dir "classification/outputs/kd_ood_test/${model}/${method}/full" \
+      --model "$model" \
+      --method "$method" \
+      --device cuda
+  done
+done
+```
 
 #### OOD Results: Cross-Entropy Baselines and Teacher
 | Model | Classes | Input Size | Params (M) | FLOPs (M) | Top-1 (%) | Top-5 (%) |
 |:--|--:|:--|--:|--:|--:|--:|
 | EfficientNet-B0 | 4,328 | 64 × 64 | 9.55 | 75.01 | 42.48 ± 0.60 | 61.15 ± 0.70 |
-| MobileNetV3-Large | 4,328 | 64 × 64 | 9.75 | 51.26 | 41.00 ± 0.38 | 58.99 ± 0.53 |
+| MobileNetV3-Large | 4,328 | 64 × 64 | 9.75 | 51.26 | 41.00 ± 0.39 | 58.99 ± 0.53 |
 | ResNet-18 | 4,328 | 64 × 64 | 13.40 | 300.52 | 42.27 ± 0.37 | 60.76 ± 0.25 |
-| Metom (ViT) | 2,703 | 128 × 128 | 5.64 | 665.925 | 42.77 | 62.95 |
+| METOM (ViT) | 2,703 | 128 × 128 | 5.64 | 665.93 | 42.77 | 62.95 |
 
-- Parameter counts depend on the model architecture and the number of output classes. FLOPs additionally depend on the input image size. The complexity figures above describe the experimental models with their listed output class counts; the final student model supports **6,781 classes**.
+Parameter counts depend on the model architecture and the number of output classes. FLOPs additionally depend on the input image size. The complexity figures above describe the experimental models with their listed output class counts; the final student model supports **6,781 classes**.
+
+#### OOD Results: Distilled Students
+All distilled students below use the **4,328-class CODH output vocabulary** and **64 × 64 inputs**.
+| Student | Method | Top-1 (%) | Top-5 (%) |
+|:--|:--|--:|--:|
+| EfficientNet-B0 | KD | 47.52 ± 0.26 | 67.97 ± 0.40 |
+| EfficientNet-B0 | DKD | 46.00 ± 0.34 | 66.98 ± 0.28 |
+| EfficientNet-B0 | DIST | 44.83 ± 0.30 | 65.61 ± 0.28 |
+| EfficientNet-B0 | LSKD | 45.50 ± 0.25 | 66.24 ± 0.29 |
+| EfficientNet-B0 | SKD | 47.31 ± 0.50 | 67.73 ± 0.50 |
+| MobileNetV3-Large | KD | 46.77 ± 0.45 | 67.29 ± 0.36 |
+| MobileNetV3-Large | DKD | 45.71 ± 0.21 | 66.66 ± 0.26 |
+| MobileNetV3-Large | DIST | 44.64 ± 0.09 | 65.35 ± 0.15 |
+| MobileNetV3-Large | LSKD | 44.74 ± 0.42 | 65.18 ± 0.44 |
+| MobileNetV3-Large | SKD | 46.58 ± 0.33 | 67.24 ± 0.25 |
+| ResNet-18 | KD | 47.14 ± 0.37 | 67.23 ± 0.19 |
+| ResNet-18 | DKD | 46.13 ± 0.21 | 66.70 ± 0.17 |
+| ResNet-18 | DIST | 45.17 ± 0.23 | 65.71 ± 0.19 |
+| ResNet-18 | LSKD | 45.01 ± 0.25 | 65.22 ± 0.25 |
+| ResNet-18 | SKD | 47.01 ± 0.38 | 66.88 ± 0.28 |
 
 ### Epoch Selection
-- We selected a final training duration of **97 epochs** based on validation Top-1 accuracy across the five folds.
+For the final **ResNet-18 + KD** configuration, we selected **97 epochs** by maximizing the unweighted mean **CODH validation Top-1 accuracy** across the five training curves, considering epochs available in all five folds. The peak mean accuracy was **95.68%** at epoch **97**.
 
-  <p align="left">
-    <img src="images/Epoch_Top1.png" width="640" alt="Validation Top-1 accuracy across five folds by epoch">
-  </p>
+<p align="left">
+  <img src="images/Epoch_Top1.png" width="640" alt="ResNet-18 with KD: CODH validation Top-1 accuracy across five folds and their mean">
+</p>
 
 ### Final Model Training
-- We trained the final character classification model for **97 epochs** on all **1,411,587 Kuzushiji character images** from the [CODH Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/) and the [HI Kuzushiji Dataset](https://lab.hi.u-tokyo.ac.jp/datasets/kuzushiji), using **knowledge distillation (KD)** with **Metom** as the teacher and **ResNet-18** as the student.
-- The combined dataset contains **6,781 character classes**, of which **2,703** are covered by the teacher model. For these shared classes, the corresponding student outputs were aligned with the teacher outputs according to the teacher's class ordering before computing the distillation loss. The remaining **4,078 classes**, which are outside the teacher's label space, were learned through direct supervision.
-  ```
-    python end2end/classification/train.py \
-      --image_size 64 \
-      --device cuda \
-      --batch_size 512
-  ```
+We trained the final **ResNet-18 student with KD** for **97 epochs** on all **1,411,587 CODH and HI character images**, using the frozen **METOM teacher**.
+
+The combined dataset contains **6,781 classes**:
+
+- **2,703 teacher-covered classes** receive cross-entropy supervision and, for samples with a covered ground-truth label, the KD objective.
+- **4,078 classes outside the teacher vocabulary** receive cross-entropy supervision.
+
+For KD-covered samples, the student's shared-class logits are aligned with the teacher's output ordering before computing the temperature-scaled KL-divergence loss. Cross-entropy is computed over all **6,781 student outputs** for all samples.
+
+```
+python end2end/classification/train_base.py \
+  --dataset_root classification/dataset_codh \
+  --ood_root classification/dataset_hi \
+  --teacher_dir classification/models/Metom \
+  --epochs 97 \
+  --image_size 64 \
+  --device cuda \
+  --batch_size 512
+```
   
 ## 🧩 Reading Order Prediction
 #### Five-fold Train
