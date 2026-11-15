@@ -1,0 +1,6 @@
+# Paths are relative to this YAML; image lists are relative to each TXT.
+train: train.txt
+val: val.txt
+
+names:
+  0: text
