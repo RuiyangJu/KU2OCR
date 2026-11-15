@@ -442,80 +442,107 @@ Latency is measured in milliseconds per page image on an Intel Core i5-11600K CP
 | **OpenCV** | CPU | **12.05 ± 0.99** | 95.64 ± 0.72 | 99.41 ± 0.13 |
 | RoIAlign | GPU | 12.44 ± 1.78 | **95.69 ± 0.72** | **99.42 ± 0.13** |
 
-
 ## 🧩 Reading Order Prediction
-#### Five-fold Train
+We compare five reading-order prediction methods: ADACC, Simple Rules, Adaptive Rules, Deep-AR, and our proposed method. 
+
+All methods use character bounding boxes in the original page coordinate system.
+
+### Input Data
+
+Run all commands below from the repository root. 
+
+Prepare the ordering dataset under `ordering/dataset_codh/`:
 ```
-  for fold in 0 1 2 3 4; do
-      python lamb/train.py \
-          --train "dataset/folds/fold${fold}/train.txt" \
-          --no-val \
-          --output "lamb/runs/deep_ar/fold${fold}"
-  done
-```
-
-#### Five-fold Run
-```
-  cd ordering
-
-  for fold in 0 1 2 3 4; do
-      python ju/adacc.py \
-          --input "dataset/folds/fold${fold}/val.txt" \
-          --output-dir "results/adacc/fold${fold}_texts" \
-          --order-output "results/adacc/fold${fold}_predictions.jsonl" 
-  done
-
-  for method in simple adaptive; do
-      for fold in 0 1 2 3 4; do
-          python lamb/run.py \
-              --method "$method" \
-              --input "dataset/folds/fold${fold}/val.txt" \
-              --output "results/${method}/fold${fold}_predictions.jsonl"
-      done
-  done
-
-  for fold in 0 1 2 3 4; do
-      python lamb/run.py \
-          --method deep_ar \
-          --input "dataset/folds/fold${fold}/val.txt" \
-          --checkpoint "lamb/runs/deep_ar/fold${fold}/best.pt" \
-          --output "results/deep_ar/fold${fold}_predictions.jsonl"
-  done
-
-  for fold in 0 1 2 3 4; do
-      python ours/ours.py \
-          --input "dataset/folds/fold${fold}/val.txt" \
-          --output-dir "results/ours/fold${fold}_texts" \
-          --order-output "results/ours/fold${fold}_predictions.jsonl" 
-  done
+ordering/dataset_codh/
+├── manifest.csv
+├── annotations/
+│   └── <page_id>.json
+└── folds/
+    ├── fold0/
+    │   ├── train.txt
+    │   └── val.txt
+    ├── fold1/
+    ├── fold2/
+    ├── fold3/
+    └── fold4/
 ```
 
-#### Five-fold Evaluation
+### Five-fold Train
+Deep-AR is the only method that requires training. We train one model per fold using the corresponding training partition.
+
 ```
-  cd ordering
+for fold in 0 1 2 3 4; do
+  python ordering/lamb/train.py \
+    --train "ordering/dataset_codh/folds/fold${fold}/train.txt" \
+    --no-val \
+    --output "ordering/lamb/runs/deep_ar/fold${fold}"
+done
+```
 
+### Five-fold Prediction
+For each fold, we generate predictions on its held-out pages. 
+
+Prediction files preserve character instance IDs, allowing repeated Unicode characters to be evaluated as distinct instances.
+
+#### ADACC
+```
+for fold in 0 1 2 3 4; do
+  python ordering/ju/adacc.py \
+    --input "ordering/dataset_codh/folds/fold${fold}/val.txt" \
+    --output-dir "ordering/results/adacc/fold${fold}_texts" \
+    --order-output "ordering/results/adacc/fold${fold}_predictions.jsonl"
+done
+```
+
+#### Simple Rules and Adaptive Rules
+```
+for method in simple adaptive; do
   for fold in 0 1 2 3 4; do
-      python evaluate.py \
-          --input "dataset/folds/fold${fold}/val.txt" \
-          --predictions "results/adacc/fold${fold}_predictions.jsonl" \
-          --output "results/adacc/fold${fold}_evaluation.json" 
+    python ordering/lamb/run.py \
+      --method "$method" \
+      --input "ordering/dataset_codh/folds/fold${fold}/val.txt" \
+      --reference-size 640 \
+      --output "ordering/results/${method}/fold${fold}_predictions.jsonl"
   done
+done
+```
 
-  for method in simple adaptive deep_ar; do
-      for fold in 0 1 2 3 4; do
-          python evaluate.py \
-              --input "dataset/folds/fold${fold}/val.txt" \
-              --predictions "results/${method}/fold${fold}_predictions.jsonl" \
-              --output "results/${method}/fold${fold}_evaluation.json"
-      done
-  done
+#### Deep-AR
+Use the checkpoint trained on the corresponding fold's training partition.
+```
+for fold in 0 1 2 3 4; do
+  python ordering/lamb/run.py \
+    --method deep_ar \
+    --input "ordering/dataset_codh/folds/fold${fold}/val.txt" \
+    --checkpoint "ordering/lamb/runs/deep_ar/fold${fold}/best.pt" \
+    --batch-size 1 \
+    --output "ordering/results/deep_ar/fold${fold}_predictions.jsonl"
+done
+```
 
+#### Proposed Method
+```
+for fold in 0 1 2 3 4; do
+  python ordering/ours/ours.py \
+    --input "ordering/dataset_codh/folds/fold${fold}/val.txt" \
+    --output-dir "ordering/results/ours/fold${fold}_texts" \
+    --order-output "ordering/results/ours/fold${fold}_predictions.jsonl"
+done
+```
+
+### Five-fold Evaluation
+Evaluate all five methods against the same held-out annotations:
+
+```
+for method in adacc simple adaptive deep_ar ours; do
   for fold in 0 1 2 3 4; do
-      python evaluate.py \
-          --input "dataset/folds/fold${fold}/val.txt" \
-          --predictions "results/ours/fold${fold}_predictions.jsonl" \
-          --output "results/ours/fold${fold}_evaluation.json" 
+    python ordering/evaluate.py \
+      --input "ordering/dataset_codh/folds/fold${fold}/val.txt" \
+      --predictions "ordering/results/${method}/fold${fold}_predictions.jsonl" \
+      --output "ordering/results/${method}/fold${fold}_evaluation.json" \
+      --require-order-cer
   done
+done
 ```
 
 ## 🧩 Resgion Score Map
