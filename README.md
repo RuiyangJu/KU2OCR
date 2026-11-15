@@ -5,9 +5,8 @@
 </p>
   
 ## Installation
-download [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQC5P0aL2h3eQKgA_pRkrFwAAT7OLGPq-9xoMOtNWocGkf0?e=FV6TYW)
+Download our system [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQC5P0aL2h3eQKgA_pRkrFwAAT7OLGPq-9xoMOtNWocGkf0?e=FV6TYW).
 ```
-git clone https://github.com/RuiyangJu/KU2-OCR.git
 conda create -n KU2OCR python=3.10
 conda activate KU2OCR
 pip install -r requirements.txt
@@ -16,9 +15,9 @@ pip install -r requirements.txt
 ## Usage
 Run OCR inference on input images:
 ```
-python end2end/predict.py \
+python predict.py \
   --source path/to/img \
-  --output end2end/outputs/batch \
+  --output outputs/batch \
   --device 0 \
   --batch-size 1
 ```
