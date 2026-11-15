@@ -193,12 +193,6 @@ For final model training, we combined all CODH and HI character images, yielding
 
 The OOD results below describe the CODH-trained experimental models. The final model was trained using HI as part of the combined training data, without a held-out HI evaluation split.
 
-### Environment
-```
-    cd KU2-OCR/classification
-    https://github.com/yoshitomo-matsubara/torchdistill.git
-```
-
 #### METOM Teacher
 The teacher is [SakanaAI/Metom](https://huggingface.co/SakanaAI/Metom), with **2,703 output classes** and a native input size of **128 × 128**.
 
