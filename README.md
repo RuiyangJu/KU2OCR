@@ -6,6 +6,7 @@
   
 ## Installation
   ```
+    git clone https://github.com/RuiyangJu/KU2-OCR.git
     conda create -n KU2OCR python=3.10
     conda activate KU2OCR
     pip install -r requirements.txt
