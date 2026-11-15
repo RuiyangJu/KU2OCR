@@ -25,7 +25,7 @@ Run OCR inference on input images:
 
 ## Training
 <details>
-<summary><b>Details of our system training and validation</b></summary>
+<summary><b>Training and Validation Details</b></summary>
 
 ## Environment
   ```
