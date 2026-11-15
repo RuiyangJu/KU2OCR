@@ -169,16 +169,6 @@ python end2end/detection/train_base.py \
 ```
   
 ## ② Character Classification
-### Final Model Training
-- We trained the final character classification model for **97 epochs** on all **1,411,587 Kuzushiji character images** from the [CODH Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/) and the [HI Kuzushiji Dataset](https://lab.hi.u-tokyo.ac.jp/datasets/kuzushiji), using **knowledge distillation (KD)** with **Metom** as the teacher and **ResNet-18** as the student.
-- The combined dataset contains **6,781 character classes**, of which **2,703** are covered by the teacher model. For these shared classes, the corresponding student outputs were aligned with the teacher outputs according to the teacher's class ordering before computing the distillation loss. The remaining **4,078 classes**, which are outside the teacher's label space, were learned through direct supervision.
-  ```
-    python end2end/classification/train.py \
-      --image_size 64 \
-      --device cuda \
-      --batch_size 512
-  ```
-  
 ### Data Sources
 #### CODH Kuzushiji Dataset
 - [人文学オープンデータ共同利用センター](https://codh.rois.ac.jp/char-shape/) (Center for Open Data in the Humanities, CODH) provides pre-cropped character images from Japanese historical books. The dataset contains:
@@ -281,6 +271,16 @@ python end2end/detection/train_base.py \
     <img src="images/Epoch_Top1.png" width="640" alt="Validation Top-1 accuracy across five folds by epoch">
   </p>
 
+### Final Model Training
+- We trained the final character classification model for **97 epochs** on all **1,411,587 Kuzushiji character images** from the [CODH Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/) and the [HI Kuzushiji Dataset](https://lab.hi.u-tokyo.ac.jp/datasets/kuzushiji), using **knowledge distillation (KD)** with **Metom** as the teacher and **ResNet-18** as the student.
+- The combined dataset contains **6,781 character classes**, of which **2,703** are covered by the teacher model. For these shared classes, the corresponding student outputs were aligned with the teacher outputs according to the teacher's class ordering before computing the distillation loss. The remaining **4,078 classes**, which are outside the teacher's label space, were learned through direct supervision.
+  ```
+    python end2end/classification/train.py \
+      --image_size 64 \
+      --device cuda \
+      --batch_size 512
+  ```
+  
 ## ③ Reading Order Prediction
 #### Five-fold Train
 ```
