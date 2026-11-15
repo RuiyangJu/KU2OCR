@@ -34,7 +34,7 @@ python predict.py \
 --batch-size: Number of images processed per batch.
 ```
 
-### Visualization
+#### Visualization
 Visualize the OCR results using the following command:
 
 ```
