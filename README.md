@@ -6,7 +6,7 @@
   <img src="images/logo.png" width="1024" alt="KU²OCR Logo">
 </p>
   
-## Installation
+## 🛠️ Installation
 Download the KU²OCR system from [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQC5P0aL2h3eQKgA_pRkrFwAAT7OLGPq-9xoMOtNWocGkf0?e=FV6TYW).
 Create a Conda environment and install the required dependencies:
 ```
@@ -15,7 +15,7 @@ conda activate KU2OCR
 pip install -r requirements.txt
 ```
 
-## Usage
+## 🚀 Usage
 Run OCR inference on an input image or a directory of images:
 ```
 python predict.py \
@@ -33,7 +33,7 @@ python predict.py \
 --batch-size: Number of images processed per batch.
 ```
 
-## KU²OCR-Web
+## 🌐 KU²OCR-Web
 We provide a web version of KU²OCR. You can find source code [here](https://github.com/RuiyangJu/KU2-OCR-Web).
 
 <p align="left">
@@ -430,12 +430,12 @@ Evaluate the OCR predictions against ground-truth transcriptions:
 
 </details>
 
-## Citation
+## 🎓 Citation
 If you find our paper useful in your research, please consider citing:
 ```
 ```
 
-## License
+## 📄 License
 <img src="./images/CC-BY-SA.png" alt="CC BY-SA 4.0 License" width="100" style="vertical-align: middle;">  
 
 This work is licensed under a [Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/).
