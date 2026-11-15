@@ -36,15 +36,6 @@ Run OCR inference on input images:
   ```
 
 ## ① Character Detection
-### Final Model Training
-- We trained the final detection model on all **5,409 page images** with **1,086,287 character-level bounding-box annotations** from the [CODH Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/), using **YOLO11-L** for **177 epochs**.
-  ```
-    python end2end/detection/train_base.py \
-      --imgsz 1280 \
-      --device 0 \
-      --batch 16
-  ```
-
 ### Data Sources
 We used the [CODH Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/), which provides page images and character-level bounding-box annotations for Japanese historical documents. 
 For the annotation specifications, please refer to the [National Institute of Japanese Literature (NIJL)](https://www.nijl.ac.jp/pages/cijproject/info/dataset.html).
@@ -57,7 +48,22 @@ From the source collection of **6,151 document images**, our preprocessing produ
 
 All character bounding boxes were treated as a single detection class.
 
-### Five-fold Training/Validation Split
+The processed dataset as follows:
+
+```
+detection/
+└── dataset_codh/
+    ├── images/
+    │   ├── <page_id>.jpg
+    │   └── ...
+    └── labels/
+        ├── <page_id>.txt
+        └── ...
+```
+
+### Book-disjoint Five-fold Cross-validation
+All pages from the same book were assigned to the same fold, ensuring that no book appeared in both the training and validation sets within a fold.
+
 | Fold | Train Books | Train Pages | Train BBoxes | Valid Books | Valid Pages | Valid BBoxes |
 |:--|--:|--:|--:|--:|--:|--:|
 | fold0 | 35 | 4,335 | 867,093 | 9 | 1,074 | 219,194 |
@@ -65,6 +71,21 @@ All character bounding boxes were treated as a single detection class.
 | fold2 | 35 | 4,327 | 871,085 | 9 | 1,082 | 215,202 |
 | fold3 | 35 | 4,337 | 871,052 | 9 | 1,072 | 215,235 |
 | fold4 | 36 | 4,309 | 869,853 | 8 | 1,100 | 216,434 |
+
+The generated files are stored under:
+
+```
+detection/dataset_codh/folds/
+├── fold0/
+│   ├── data.yaml
+│   ├── train.txt
+│   ├── val.txt
+│   └── val_books.txt
+├── fold1/
+├── fold2/
+├── fold3/
+└── fold4/
+```
 
 ### Experiments
 We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics](https://www.ultralytics.com/) framework under a five-fold cross-validation protocol.
@@ -117,6 +138,15 @@ We evaluated YOLOv8, YOLOv9, YOLOv10, YOLO11, and YOLOv12 using the [Ultralytics
   <p align="left">
      <img src="images/Epoch_AP50_95.png" width="640" title="details">
   </p>
+
+### Final Model Training
+- We trained the final detection model on all **5,409 page images** with **1,086,287 character-level bounding-box annotations** from the [CODH Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/), using **YOLO11-L** for **177 epochs**.
+  ```
+    python end2end/detection/train_base.py \
+      --imgsz 1280 \
+      --device 0 \
+      --batch 16
+  ```
   
 ## ② Character Classification
 ### Final Model Training
