@@ -205,8 +205,6 @@ For the CODH-based model comparisons, HI served as an external, out-of-domain (O
 
 For final model training, we combined all CODH and HI character images, yielding **1,411,587 images** across **6,781 unique character classes**. HI contributes **2,453 classes** outside the CODH vocabulary.
 
-The OOD results below describe the CODH-trained experimental models. The final model was trained using HI as part of the combined training data, without a held-out HI evaluation split.
-
 ### Dataset Preparation
 ```
 classification/
