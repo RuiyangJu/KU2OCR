@@ -12,14 +12,17 @@
     pip install -r requirements.txt
   ```
 
-## Usage (e.g. Batch Size = 1)
+## Usage
   ```
     python end2end/predict.py \
       --source path/to/img \
       --output end2end/outputs/batch \
       --device 0 \
-      --batch-size 1 
-    
+      --batch-size 1
+  ```
+
+## Evaluate
+  ```
     python end2end/evaluate.py \
       --pred_dir end2end/outputs/batch/text \
       --gt_dir path/to/gt \
