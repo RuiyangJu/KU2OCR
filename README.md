@@ -443,7 +443,7 @@ Latency is measured in milliseconds per page image on an Intel Core i5-11600K CP
 | RoIAlign | GPU | 12.44 ± 1.78 | **95.69 ± 0.72** | **99.42 ± 0.13** |
 
 ## 🧩 Reading Order Prediction
-We compare five reading-order prediction methods: ADACC, Simple Rules, Adaptive Rules, Deep-AR, and our proposed method. 
+We compare five reading-order prediction methods: **AdaCC** from [Multi-Stage-KCR](https://github.com/RuiyangJu/Multi-Stage-KCR), **Simple Rules**, **Adaptive Rules**, and **Deep-AR** from [Lamb et al.](https://arxiv.org/abs/2106.06786), and **our proposed method**.
 
 All methods use character bounding boxes in the original page coordinate system.
 
@@ -468,7 +468,7 @@ ordering/dataset_codh/
 ```
 
 ### Five-fold Train
-Deep-AR is the only method that requires training. We train one model per fold using the corresponding training partition.
+**Deep-AR** is the only method that requires training. We train one model per fold using the corresponding training partition.
 
 ```
 for fold in 0 1 2 3 4; do
@@ -484,7 +484,7 @@ For each fold, we generate predictions on its held-out pages.
 
 Prediction files preserve character instance IDs, allowing repeated Unicode characters to be evaluated as distinct instances.
 
-#### ADACC
+#### AdaCC
 ```
 for fold in 0 1 2 3 4; do
   python ordering/ju/adacc.py \
