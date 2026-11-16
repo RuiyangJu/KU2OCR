@@ -12,7 +12,7 @@ import yaml
 OUTPUT_DIR = Path(__file__).resolve().parent
 DETECTION_DIR = OUTPUT_DIR.parents[1] / "detection"
 MODEL_YAML = DETECTION_DIR / "ultralytics/cfg/models/11/yolo11l.yaml"
-DEFAULT_DATA = DETECTION_DIR / "dataset/folds/fold0/data.yaml"
+DEFAULT_DATA = DETECTION_DIR / "dataset_codh/folds/fold0/data.yaml"
 EPOCHS = 177
 LR_SCHEDULE_EPOCHS = 1000  # Preserve the schedule used by detection/train.py.
 
@@ -42,6 +42,8 @@ def prepare_data(source_yaml, output_dir):
                     image = Path(line)
                     if line.startswith("./"):
                         image = manifest.parent / line[2:]
+                    elif not image.is_absolute():
+                        image = root / image
                     image = image.resolve()
                     if not image.is_file():
                         raise FileNotFoundError(f"Image does not exist: {image}")

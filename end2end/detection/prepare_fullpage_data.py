@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
-DEFAULT_PREDICTIONS = BASE.parents[1] / 'regionscore/predictions/pseudo_character_bbox'
+DEFAULT_PREDICTIONS = BASE.parents[1] / 'regionscore/predictions/ndl_finetuned_watershed'
 
 
 def page_rows(page, maximum_missing_ratio=0.1):

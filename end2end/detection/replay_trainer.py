@@ -74,11 +74,14 @@ class ReplayMixin:
                                 pin_memory=self.device.type == 'cuda', collate_fn=dataset.collate_fn,
                                 worker_init_fn=seed_worker, generator=generator, drop_last=False)
 
+    def replay_report(self):
+        return plan_report(self.replay_plan)
+
     def install_replay(self, trainer):
         marker = {'format': FORMAT, 'fingerprint': self.replay_plan['fingerprint'], 'manifest': MANIFEST}
         de_parallel(self.model).detection_replay = dict(marker)
         self.ema.ema.detection_replay = dict(marker)
-        report = plan_report(self.replay_plan)
+        report = self.replay_report()
         (Path(self.save_dir)/'replay_report.json').write_text(json.dumps(report, indent=2)+'\n')
         # Discard audit entries beyond the checkpoint being resumed.
         self.replay_history = Path(self.save_dir)/'replay_epochs.jsonl'
@@ -94,7 +97,7 @@ class ReplayMixin:
         sampler = self.train_loader.sampler
         sampler.set_epoch(self.epoch)
         selected = list(sampler)
-        report = plan_report(self.replay_plan)
+        report = self.replay_report()
         record = {'epoch': self.epoch+1, 'pseudo_samples': report['pseudo_samples_per_epoch'],
                   'replay_samples': report['replay_samples_per_epoch'], 'total_samples': len(selected),
                   'sample_order_sha256': hashlib.sha256(json.dumps(selected).encode()).hexdigest()}

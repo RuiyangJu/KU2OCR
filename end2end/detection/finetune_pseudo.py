@@ -1,5 +1,3 @@
-"""Fine-tune for exactly 200 epochs and select the highest NDL training mAP50-95."""
-
 import argparse
 from functools import partial
 import json
@@ -14,7 +12,7 @@ DETECTION_DIR = BASE.parents[1] / "detection"
 # Resolve from this file so direct invocation works from any working directory.
 sys.path.insert(0, str(DETECTION_DIR))
 DEFAULT_MODEL = BASE / "yolo11l_final_177epochs/final_model.pt"
-DEFAULT_DATA = BASE / "dataset_ndl"
+DEFAULT_DATA = BASE / "dataset_ndl" / "ndl_finetuned_watershed_crop640"
 DEFAULT_REPLAY_ROOT = DETECTION_DIR / "dataset_codh"
 DEFAULT_REPLAY_RATIO = 0.25
 DEFAULTS = {
