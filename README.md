@@ -584,16 +584,6 @@ python regionscore/predict.py \
   --device cuda:0
 ```
 
-#### NDL Test Set
-```
-python regionscore/predict.py \
-  --checkpoint regionscore/runs/ndl_finetuned_watershed/finetune/last.pt \
-  --box-decoder watershed \
-  --ndl-root path/to/dataset_ndl/test \
-  --output regionscore/predictions/ndl_finetuned_watershed_test \
-  --device cuda:0
-```
-
 ### Detection Fine-Tuning
 #### Prepare 640 × 640 Training Crops
 ```
