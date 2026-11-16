@@ -641,33 +641,39 @@ test/
 
 ### Prediction
 ```
-  for ratio in 00 025 050 075; do
-      python end2end/predict.py \
-          --source /home/ju/data/dataset_ndl/test/img \
-          --output "end2end/outputs/batch_cls_${ratio}" \
-          --classifier "/home/ju/data/KU2_OCR/end2end/classification/pseudo_finetune_replay${ratio}/final_model.pth" \
-          --device 0 \
-          --batch-size 16
-  done
+for ratio in 00 025 050 075; do
+  python end2end/predict.py \
+    --stage all \
+    --source "path/to/dataset_ndl/test/img" \
+    --detector "end2end/detection/pseudo_finetune_replay${ratio}/weights/best.pt" \
+    --classifier "end2end/classification/pseudo_finetune_replay${ratio}/best.pth" \
+    --output "end2end/outputs/batch_ndl_${ratio}" \
+    --device 0 \
+    --imgsz 1280 \
+    --batch-size 16
+done
 ```
 
+Each run produces:
 ```
-  for ratio in 00 025 050 075; do
-      python end2end/evaluate.py \
-          --input "end2end/outputs/batch_cls_${ratio}/reading_order.jsonl" \
-          --gt-dir /home/ju/data/dataset_ndl/test/gt \
-          --out-csv "end2end/outputs/batch_cls_${ratio}/evaluation.csv"
-  done
+end2end/outputs/batch_ndl_<ratio>/
+├── predictions.jsonl      # Character boxes and classification predictions
+├── reading_order.jsonl    # Ordered character instances and page text
+├── text/<page_id>.txt     # Recognized text in predicted reading order
+├── labels/<page_id>.txt   # Retained character boxes in YOLO format
+└── summary.json           # Run settings, counts, and timing
 ```
 
 ### Evaluation
-Evaluate the OCR predictions against ground-truth transcriptions:
-  ```
-    python end2end/evaluate.py \
-      --pred_dir end2end/outputs/batch/text \
-      --gt_dir path/to/gt \
-      --out_csv end2end/outputs/batch/evaluation.csv
-  ```
+Evaluate the recognized page texts against the corresponding GT transcriptions:
+```
+for ratio in 00 025 050 075; do
+  python end2end/evaluate.py \
+    --pred_dir "end2end/outputs/batch_ndl_${ratio}/text" \
+    --gt_dir "path/to/dataset_ndl/test/gt" \
+    --out_csv "end2end/outputs/batch_ndl_${ratio}/evaluation.csv"
+done
+```
 
 </details>
 
