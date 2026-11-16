@@ -90,7 +90,7 @@ From the source collection of **6,151 document images**, our preprocessing produ
 
 All character bounding boxes were treated as a single detection class.
 
-The processed dataset as follows:
+The processed dataset is as follows:
 
 ```
 detection/
@@ -552,7 +552,7 @@ for method in adacc simple adaptive deep_ar ours; do
 done
 ```
 
-## 🧩 Resgion Score Map
+## 🧩 Region Score Map
 We train a ResNet50-based region-score network on CODH character annotations and adapt it to the NDL training set. 
 
 The resulting character regions are aligned with the supplied text-line transcriptions to generate pseudo labels for downstream detection and classification fine-tuning.
