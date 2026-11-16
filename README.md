@@ -546,11 +546,11 @@ done
 ## 🧩 Resgion Score Map
 ### Train CRAFT on CODH Dataset
 ```
-  python end2end/regionscore/train.py --output end2end/runs/resnet50_codh_50k
+  python regionscore/train.py --output end2end/runs/resnet50_codh_50k
 ```
 ### Retrain CRAFT on NDL Training Set
 ``` 
-  python end2end/regionscore/retrain.py --box-decoder watershed
+  python regionscore/retrain.py --box-decoder watershed
 ``` 
 ### Predict on NDL Test Set
 ```
@@ -585,6 +585,7 @@ done
       python end2end/classification/finetune_pseudo.py --replay-ratio "$ratio"
   done
 ```
+
 #### Test
 ```
   for ratio in 00 025 050 075; do
