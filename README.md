@@ -544,14 +544,35 @@ done
 ```
 
 ## 🧩 Resgion Score Map
-### Train CRAFT on CODH Dataset
+We train a ResNet50-based region-score network on CODH character annotations and adapt it to the NDL training set. 
+
+The resulting character regions are aligned with the supplied text-line transcriptions to generate pseudo labels for downstream detection and classification fine-tuning.
+
+### Train the Region-Score Network on CODH
 ```
-  python regionscore/train.py --output end2end/runs/resnet50_codh_50k
+python regionscore/train.py \
+  --dataset detection/dataset_codh \
+  --output regionscore/runs/resnet50_codh_50k \
+  --device cuda:0
 ```
-### Retrain CRAFT on NDL Training Set
-``` 
-  python regionscore/retrain.py --box-decoder watershed
-``` 
+
+### Adapt the Region-Score Network to the NDL Training Set
+```
+python regionscore/retrain.py \
+  --checkpoint regionscore/runs/resnet50_codh_50k/last.pt \
+  --ndl-root path/to/dataset_ndl/train \
+  --codh-dataset detection/dataset_codh \
+  --box-decoder watershed \
+  --output regionscore/runs/ndl_finetuned_watershed \
+  --device cuda:0
+```
+
+This pipeline generates initial pseudo labels from the CODH checkpoint and fine-tunes the region-score network on selected NDL text lines with CODH replay.
+
+Watershed character counts are inferred independently of transcription length.
+
+Only lines with an exact count match that also pass the quality checks are exported for region-score fine-tuning.
+
 ### Predict on NDL Test Set
 ```
   python regionscore/predict.py \
