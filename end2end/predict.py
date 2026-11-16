@@ -45,12 +45,12 @@ def parse_args(argv=None):
     parser.add_argument('--imgsz', type=parse_detection_imgsz, default=1280,
                         help='Detector size (default: 1280), or auto for near-original H/W '
                              'rounded up to model stride; auto batches consecutive matching shapes')
-    parser.add_argument('--detection-conf', dest='conf', type=float, default=0.4,
-                        help='Detector confidence threshold; default: 0.4; applies to all/detect stages')
-    parser.add_argument('--classification-conf', type=float, default=0.3,
-                        help='Keep classification confidence >= this value; default: 0.3, '
+    parser.add_argument('--detection-conf', dest='conf', type=float, default=0.1,
+                        help='Detector confidence threshold; default: 0.1; applies to all/detect stages')
+    parser.add_argument('--classification-conf', type=float, default=0.5,
+                        help='Keep classification confidence >= this value; default: 0.5, '
                              '0 disables filtering; applies to all/classify stages')
-    parser.add_argument('--iou', type=float, default=0.5, help='Detector NMS IoU threshold; default: 0.5; applies to all/detect stages')
+    parser.add_argument('--iou', type=float, default=0.6, help='Detector NMS IoU threshold; default: 0.6; applies to all/detect stages')
     parser.add_argument('--max-det', type=int, default=3000)
     parser.add_argument('--batch-size', '--batch_size', '--batch', type=int, default=1,
                         help='Images per detector call; folders are processed in bounded batches')
@@ -141,6 +141,7 @@ def detection_pages(detector, paths, args, device):
 
 def classify_pixels(model, pixels, labels, device, batch_size):
     import torch
+    from end2end.classification.inference import unicode_label_to_text
 
     predictions = []
     with torch.inference_mode():
@@ -152,7 +153,7 @@ def classify_pixels(model, pixels, labels, device, batch_size):
                 raise ValueError('Classifier returned invalid logits')
             scores, indices = logits.softmax(dim=1).topk(min(5, len(labels)), dim=1)
             for row_scores, row_indices in zip(scores.cpu().tolist(), indices.cpu().tolist()):
-                top = [dict(class_id=i, unicode=labels[i], character=chr(int(labels[i][2:], 16)),
+                top = [dict(class_id=i, unicode=labels[i], character=unicode_label_to_text(labels[i]),
                             confidence=score) for i, score in zip(row_indices, row_scores)]
                 predictions.append({**top[0], 'top5': top})
     return predictions
