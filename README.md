@@ -587,7 +587,7 @@ done
 ```
 
 ## 🔄 End-to-End OCR
-#### Test
+### Predict
 ```
   for ratio in 00 025 050 075; do
       python end2end/predict.py \
@@ -608,7 +608,7 @@ done
   done
 ```
 
-## Evaluation
+### Evaluation
 Evaluate the OCR predictions against ground-truth transcriptions:
   ```
     python end2end/evaluate.py \
