@@ -631,7 +631,15 @@ done
 ```
 
 ## 🔄 End-to-End OCR
-### Predict
+Prepare the NDL test data locally and replace `path/to/dataset_ndl/test` with its location:
+
+```
+test/
+├── img/<page_id>.<image_extension>
+└── gt/<page_id>.txt
+```
+
+### Prediction
 ```
   for ratio in 00 025 050 075; do
       python end2end/predict.py \
