@@ -3,6 +3,7 @@ import hashlib
 import json
 import math
 import re
+import unicodedata
 
 import torch
 from PIL import ImageOps
@@ -27,6 +28,20 @@ class RGB:
         return image.convert("RGB")
 
 
+def unicode_label_to_text(label):
+    """Decode one class unit, preserving attached marks and variation selectors."""
+    if not isinstance(label, str) or not re.fullmatch(r'U\+[0-9A-F]{4,6}(?:_U\+[0-9A-F]{4,6})*', label):
+        raise ValueError(f'Expected canonical Unicode class label: {label!r}')
+    codepoints = [int(part[2:], 16) for part in label.split('_')]
+    if any(number > 0x10FFFF or 0xD800 <= number <= 0xDFFF for number in codepoints):
+        raise ValueError(f'Invalid Unicode scalar class: {label!r}')
+    if any(unicodedata.category(chr(number)) not in {'Mn', 'Mc', 'Me'}
+           and not 0xFE00 <= number <= 0xFE0F and not 0xE0100 <= number <= 0xE01EF
+           for number in codepoints[1:]):
+        raise ValueError(f'Expected one character unit in class label: {label!r}')
+    return ''.join(chr(number) for number in codepoints)
+
+
 def load_classifier(checkpoint_path, device="cpu"):
     """Return the FP32 eval model, PIL preprocessing transform, and ordered Unicode labels.
 
@@ -44,11 +59,7 @@ def load_classifier(checkpoint_path, device="cpu"):
         raise ValueError("Invalid Unicode mapping in the checkpoint.")
     labels = sorted(classes, key=classes.__getitem__)
     for label in labels:
-        if not isinstance(label, str) or not re.fullmatch(r'U\+[0-9A-F]{4,6}', label):
-            raise ValueError(f'Expected canonical Unicode class label: {label!r}')
-        number = int(label[2:], 16)
-        if number > 0x10FFFF or 0xD800 <= number <= 0xDFFF:
-            raise ValueError(f'Invalid Unicode scalar class: {label!r}')
+        unicode_label_to_text(label)
     if 'classes_sha256' in checkpoint:
         digest = hashlib.sha256(json.dumps(classes, sort_keys=True).encode()).hexdigest()
         if checkpoint['classes_sha256'] != digest:

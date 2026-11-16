@@ -64,8 +64,8 @@ class PairedImages:
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--dataset_root", type=Path, default=CLASSIFICATION_DIR / "dataset")
-    parser.add_argument("--ood_root", type=Path, default=CLASSIFICATION_DIR / "dataset_ood")
+    parser.add_argument("--dataset_root", type=Path, default=CLASSIFICATION_DIR / "dataset_codh")
+    parser.add_argument("--ood_root", type=Path, default=CLASSIFICATION_DIR / "dataset_hi")
     parser.add_argument("--output_dir", type=Path, default=OUTPUT_DIR)
     parser.add_argument("--epochs", type=int, default=97)
     parser.add_argument("--batch_size", type=int, default=512)

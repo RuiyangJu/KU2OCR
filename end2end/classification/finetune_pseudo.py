@@ -39,7 +39,7 @@ def parse_args(argv=None):
         if "_" in name:
             flags.append("--" + name)
         parser.add_argument(*flags, **kwargs)
-    option("predictions", type=Path, default=PROJECT / "regionscore/predictions")
+    option("predictions", type=Path, default=PROJECT / "regionscore/predictions/ndl_finetuned_watershed")
     option("checkpoint", type=Path, default=HERE / "resnet18_kd_final_97epochs")
     option("images_root", type=Path, help="Default: images in predictions/run.json")
     option("output_dir", type=Path, help="Default: HERE/pseudo_finetune_replay{percent}")
