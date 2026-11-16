@@ -126,12 +126,8 @@ def characters_to_tensor(crops, image_size=64, mean=(0.485, 0.456, 0.406),
     """Batch RGB uint8 crops into normalized CPU FP32 NCHW classifier inputs.
 
     Accept PIL crops or an OpenCV NHWC batch. Keep the classifier's operation
-    order (uint8 -> FP32 -> /255 -> subtract mean -> divide std) before casting
-    or uploading. Imports stay local so the PIL crop CLI needs no PyTorch.
+    order (uint8 -> FP32 -> /255 -> subtract mean -> divide std) before uploading.
     """
-    import numpy as np
-    import torch
-
     if not len(crops):
         return torch.empty((0, 3, image_size, image_size), dtype=torch.float32)
     array = crops if isinstance(crops, np.ndarray) else np.stack([

@@ -4,36 +4,6 @@ import cv2
 import numpy as np
 
 
-def prepare_character(patch, image_size=64, square_pad=True, padding_fill=255):
-    """White square padding followed by OpenCV INTER_LINEAR resize, on CPU."""
-    if (not isinstance(patch, np.ndarray) or patch.dtype != np.uint8
-            or patch.ndim != 3 or patch.shape[2] != 3 or min(patch.shape[:2]) < 1):
-        raise ValueError('Expected a nonempty RGB uint8 array with shape (H,W,3)')
-    image_size = operator.index(image_size)
-    if image_size < 1:
-        raise ValueError('image_size must be positive')
-    height, width = patch.shape[:2]
-    if square_pad and width != height:
-        side = max(width, height)
-        left, top = (side - width) // 2, (side - height) // 2
-        patch = cv2.copyMakeBorder(
-            patch, top, side - height - top, left, side - width - left,
-            borderType=cv2.BORDER_CONSTANT, value=(padding_fill, padding_fill, padding_fill))
-    return cv2.resize(patch, (image_size, image_size), interpolation=cv2.INTER_LINEAR)
-
-
-def crop_characters(image, boxes, image_size=64, square_pad=True, padding_fill=255):
-    """Crop integer, exclusive xyxy boxes in order; clip to the original page.
-
-    Each crop is sliced with NumPy, then padded/resized with OpenCV. Invalid
-    boxes raise rather than silently dropping a character and shifting GT labels.
-    """
-    if (not isinstance(image, np.ndarray) or image.dtype != np.uint8
-            or image.ndim != 3 or image.shape[2] != 3 or min(image.shape[:2]) < 1):
-        raise ValueError('Expected a nonempty RGB uint8 page with shape (H,W,3)')
-    return list(crop_character_batch(image, boxes, image_size, square_pad, padding_fill))
-
-
 def crop_character_batch(image, boxes, image_size=64, square_pad=True, padding_fill=255):
     """CPU NumPy slicing/OpenCV resize into a preallocated RGB uint8 NHWC batch.
 
