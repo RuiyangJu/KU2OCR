@@ -573,38 +573,62 @@ Watershed character counts are inferred independently of transcription length.
 
 Only lines with an exact count match that also pass the quality checks are exported for region-score fine-tuning.
 
-### Predict on NDL Test Set
+### Generate Pseudo Labels with the Fine-Tuned Network
+#### NDL Training Set
 ```
-  python regionscore/predict.py \
-    --checkpoint regionscore/runs/ndl_finetuned_watershed/finetune/last.pt \
-    --box-decoder watershed \
-    --ndl-root /home/ju/data/dataset_ndl/test \
-    --output regionscore/predictions/ndl_finetuned_watershed_test
+python regionscore/predict.py \
+  --checkpoint regionscore/runs/ndl_finetuned_watershed/finetune/last.pt \
+  --box-decoder watershed \
+  --ndl-root path/to/dataset_ndl/train \
+  --output regionscore/predictions/ndl_finetuned_watershed \
+  --device cuda:0
 ```
-### Detection
+
+#### NDL Test Set
 ```
-  python end2end/detection/prepare_fullpage_data.py \
+python regionscore/predict.py \
+  --checkpoint regionscore/runs/ndl_finetuned_watershed/finetune/last.pt \
+  --box-decoder watershed \
+  --ndl-root path/to/dataset_ndl/test \
+  --output regionscore/predictions/ndl_finetuned_watershed_test \
+  --device cuda:0
+```
+
+### Detection Fine-Tuning
+#### Prepare 640 × 640 Training Crops
+```
+python end2end/detection/prepare_fullpage_data.py \
+  --predictions regionscore/predictions/ndl_finetuned_watershed \
+  --output end2end/detection/dataset_ndl/ndl_finetuned_watershed_crop640 \
+  --maximum-missing-ratio 0.0 \
+  --crop-size 640 640 \
+  --crop-stride 320 320
+```
+
+#### Compare CODH Replay Ratios
+```
+for ratio in 0.0 0.25 0.50 0.75; do
+  python end2end/detection/finetune_pseudo.py \
+    --model end2end/detection/yolo11l_final_177epochs/final_model.pt \
+    --data end2end/detection/dataset_ndl/ndl_finetuned_watershed_crop640/data.yaml \
+    --replay-root detection/dataset_codh \
+    --replay-ratio "$ratio" \
+    --output "end2end/detection/pseudo_finetune_replay${ratio/./}"
+done
+```
+
+### Classification Fine-Tuning
+```
+for ratio in 0.0 0.25 0.50 0.75; do
+  python end2end/classification/finetune_pseudo.py \
+    --checkpoint end2end/classification/resnet18_kd_final_97epochs/last.pth \
     --predictions regionscore/predictions/ndl_finetuned_watershed \
-    --output end2end/detection/dataset_ndl/ndl_finetuned_watershed \
-    --maximum-missing-ratio 0.0 \
-    --crop-size 640 640 \
-    --crop-stride 320 320
-```
-
-```
-  for ratio in 0.0 0.25 0.50 0.75; do
-      python end2end/detection/finetune_pseudo.py \
-          --replay-ratio "$ratio" \
-          --output "end2end/detection/pseudo_finetune_replay${ratio/./}"
-  done
-```
-
-### Classification
-- Data is in `/home/ju/data/KU2_OCR/regionscore/predictions/ndl_finetuned_watershed`.
-```
-  for ratio in 0.0 0.25 0.50 0.75; do
-      python end2end/classification/finetune_pseudo.py --replay-ratio "$ratio"
-  done
+    --images-root path/to/dataset_ndl/train/img \
+    --dataset-root classification/dataset_codh \
+    --ood-root classification/dataset_hi \
+    --replay-ratio "$ratio" \
+    --output-dir "end2end/classification/pseudo_finetune_replay${ratio/./}"
+done
 ```
 
 ## 🔄 End-to-End OCR
