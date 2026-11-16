@@ -8,11 +8,11 @@
 
 ## 👉 Examples
 <p align="left">
-  <img src="images/demo1.gif" width="480" alt="KU²OCR Demo-1">
+  <img src="images/demo1.gif" width="640" alt="KU²OCR Demo-1">
 </p>
 
 <p align="left">
-  <img src="images/demo2.gif" width="480" alt="KU²OCR Demo-2">
+  <img src="images/demo2.gif" width="640" alt="KU²OCR Demo-2">
 </p>
 
 ## 🛠️ Installation
