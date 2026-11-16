@@ -1,5 +1,3 @@
-"""CPU character cropping with NumPy slicing and OpenCV linear resizing."""
-
 import operator
 
 import cv2
@@ -65,3 +63,17 @@ def crop_character_batch(image, boxes, image_size=64, square_pad=True):
         cv2.resize(patch, (image_size, image_size), dst=crops[index],
                    interpolation=cv2.INTER_LINEAR)
     return crops
+
+
+def main():
+    try:
+        from .pil import main as crop_main, parse_args
+    except ImportError:
+        from pil import main as crop_main, parse_args
+
+    args = parse_args(description=__doc__, resample_choices=("bilinear",))
+    crop_main(args, crop_batch=crop_character_batch)
+
+
+if __name__ == '__main__':
+    main()

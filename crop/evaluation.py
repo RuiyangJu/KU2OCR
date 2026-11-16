@@ -1,5 +1,3 @@
-"""Compare crop preprocessing latency and downstream classification accuracy."""
-
 import argparse
 from collections import Counter
 import csv

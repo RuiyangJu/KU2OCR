@@ -1,5 +1,3 @@
-"""Prepare character tensors with white padding and FP32 ROIAlign sampling."""
-
 import argparse
 from dataclasses import asdict, dataclass
 from pathlib import Path

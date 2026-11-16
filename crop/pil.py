@@ -1,5 +1,3 @@
-"""Crop YOLO detections from original pages into classifier-ready RGB images."""
-
 import argparse
 import math
 import os
@@ -100,7 +98,8 @@ def characters_to_tensor(crops, image_size=64, mean=(0.485, 0.456, 0.406),
     return pixels.sub_(mean).div_(std)
 
 
-def main(args):
+def main(args, crop_batch=None):
+    """Run the crop CLI, optionally using an RGB NumPy batch crop function."""
     image_dir, label_dir = Path(args.image_dir), Path(args.labels_dir)
     if not image_dir.is_dir():
         raise NotADirectoryError(f"Image directory not found: {image_dir}")
@@ -171,13 +170,17 @@ def main(args):
         if dets:
             per_img_crop_root = crop_dir / stem
             per_img_crop_root.mkdir(parents=True, exist_ok=True)
-            for _, _, x1, y1, x2, y2 in dets:
-                patch = safe_crop(img, x1, y1, x2, y2)
-                if patch is None:
-                    invalid_boxes += 1
-                    continue
-                character = prepare_character(patch, args.image_size,
-                                              not args.stretch, args.resample)
+            # Detections have already been clipped and checked for empty boxes.
+            if crop_batch is None:
+                characters = (prepare_character(img.crop(det[2:]), args.image_size,
+                                                not args.stretch, args.resample)
+                              for det in dets)
+            else:
+                import numpy as np
+                characters = map(Image.fromarray, crop_batch(
+                    np.asarray(img), [det[2:] for det in dets],
+                    args.image_size, not args.stretch))
+            for (_, _, x1, y1, x2, y2), character in zip(dets, characters):
                 crop_name = f"{stem}_X{x1}_Y{y1}_W{x2 - x1}_H{y2 - y1}"
                 crop_path = per_img_crop_root / f"{crop_name}.png"
                 k = 1
@@ -186,6 +189,7 @@ def main(args):
                     k += 1
                 # PIL preserves RGB order, unlike OpenCV's BGR arrays.
                 character.save(crop_path)
+                character.close()
                 saved += 1
 
         img.close()
@@ -198,8 +202,8 @@ def main(args):
           f"invalid_boxes={invalid_boxes}, total_crops={total_crops}")
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+def parse_args(description=__doc__, resample_choices=("bilinear", "bicubic")):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--image_dir", required=True,
                         help="Original source images, NOT resized/letterboxed detector inputs")
     parser.add_argument("--labels_dir", required=True,
@@ -212,6 +216,10 @@ if __name__ == "__main__":
                         help="Classifier image size (default: 64, independent of detector imgsz)")
     parser.add_argument("--stretch", action="store_true",
                         help="Disable square padding ONLY if the classifier was trained with --stretch")
-    parser.add_argument("--resample", choices=["bilinear", "bicubic"], default="bilinear",
-                        help="Match classifier preprocessing (default: bilinear)")
-    main(parser.parse_args())
+    parser.add_argument("--resample", choices=resample_choices, default="bilinear",
+                        help="Resize interpolation (default: bilinear)")
+    return parser.parse_args()
+
+
+if __name__ == "__main__":
+    main(parse_args())
