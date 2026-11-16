@@ -5,7 +5,9 @@
 <p align="left">
   <img src="images/logo.png" width="1024" alt="KU²OCR Logo">
 </p>
-  
+
+## 👉 Examples
+
 ## 🛠️ Installation
 Download the KU²OCR system from [here](https://1drv.ms/u/c/56c255dd1bb9ae9e/IQC5P0aL2h3eQKgA_pRkrFwAAT7OLGPq-9xoMOtNWocGkf0?e=FV6TYW).
 
