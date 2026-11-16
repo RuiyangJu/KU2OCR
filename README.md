@@ -586,6 +586,7 @@ done
   done
 ```
 
+## 🔄 End-to-End OCR
 #### Test
 ```
   for ratio in 00 025 050 075; do
