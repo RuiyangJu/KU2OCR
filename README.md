@@ -552,7 +552,7 @@ for method in adacc simple adaptive deep_ar ours; do
 done
 ```
 
-## 🧩 Region Score Map
+## 🧩 Region Score Network
 We train a ResNet50-based region-score network on CODH character annotations and adapt it to the NDL training set. 
 
 The resulting character regions are aligned with the supplied text-line transcriptions to generate pseudo labels for downstream detection and classification fine-tuning.
