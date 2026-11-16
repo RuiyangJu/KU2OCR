@@ -20,7 +20,7 @@ from model import RegionNet
 
 
 DEFAULT_CONFIG = {
-    "dataset": "../detection/dataset",
+    "dataset": "../detection/dataset_codh",
     "output": "runs/resnet50_codh_tiles",
     "training_scope": "all_codh",
     "seed": 123,
@@ -35,7 +35,7 @@ DEFAULT_CONFIG = {
         "box_expansion": 0.0,
     },
     "train": {
-        # Local RTX PRO 6000 Blackwell (96 GB): 1280px crops with CUDA AMP.
+        # Batch size used for 1280px crops with CUDA AMP.
         "batch_size": 32,
         "workers": 8,
         # Stop after 50,000 successful optimizer updates, without an epoch limit.

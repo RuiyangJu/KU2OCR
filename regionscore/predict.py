@@ -766,7 +766,9 @@ def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", type=Path, required=True,
                         help="Trusted region checkpoint produced by train.py (normally last.pt)")
-    parser.add_argument("--ndl-root", type=Path, default=Path("/home/ju/data/dataset_ndl/train"),)
+    parser.add_argument("--ndl-root", type=Path,
+                        default=Path(__file__).resolve().parents[2] / "dataset_ndl/train",
+                        help="Prepared NDL root containing img/, labels/ and optional bbox/")
     parser.add_argument("--images", type=Path, help="Override ndl-root/img")
     parser.add_argument("--crops", type=Path, help="Override ndl-root/bbox")
     parser.add_argument("--labels", type=Path, help="Override ndl-root/labels")

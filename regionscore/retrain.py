@@ -22,9 +22,10 @@ def write_status(path, **value):
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--checkpoint', type=Path, default=BASE/'runs/resnet50_codh_50k/last.pt')
-    parser.add_argument('--ndl-root', type=Path, default=Path('/home/ju/data/dataset_ndl/train'))
-    parser.add_argument('--codh-dataset', type=Path, default=BASE.parent/'detection/dataset',
-                        help='CODH character annotations for replay; default ../detection/dataset')
+    parser.add_argument('--ndl-root', type=Path, default=BASE.parents[1]/'dataset_ndl/train',
+                        help='Prepared NDL root containing img/, labels/ and optional bbox/')
+    parser.add_argument('--codh-dataset', type=Path, default=BASE.parent/'detection/dataset_codh',
+                        help='CODH character annotations for replay; default ../detection/dataset_codh')
     parser.add_argument('--replay-ratio', type=float, default=0.25,
                         help='CODH fraction of sampled training tiles; default 0.25; 0 disables replay')
     parser.add_argument('--output', type=Path,
