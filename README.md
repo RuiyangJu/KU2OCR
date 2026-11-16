@@ -140,7 +140,7 @@ for model in yolov8l yolov9c yolov10l yolo11l yolov12l; do
     yolov9c)  version=v9 ;;
     yolov10l) version=v10 ;;
     yolo11l)  version=11 ;;
-    yolov12l) version=v12; batch=8 ;;
+    yolov12l) version=v12 ;;
   esac
 
   for fold in 0 1 2 3 4; do
