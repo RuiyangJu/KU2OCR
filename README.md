@@ -1,6 +1,6 @@
 # KU²OCR: Efficient OCR for Japanese Historical Books
 >[arXiv](https://arxiv.org/abs/)
->[Project](https://ruiyangju.github.io/KU2-OCR/)
+>[Project](https://ruiyangju.github.io/KU2OCR/)
 
 <p align="left">
   <img src="images/logo.png" width="1024" alt="KU²OCR Logo">
