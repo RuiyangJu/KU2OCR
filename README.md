@@ -58,7 +58,7 @@ The visualization results are saved in two directories:
 - `text_image/`: Recognized text rendered in black on a white background.
 
 ## 🌐 KU²OCR-Web
-We provide a web version of KU²OCR. You can find source code [here](https://github.com/RuiyangJu/KU2-OCR-Web).
+We provide a web version of KU²OCR. You can find source code [here](https://github.com/RuiyangJu/KU2OCR-Web).
 
 <p align="left">
   <img src="images/web.png" width="640" alt="KU²OCR-Web">
