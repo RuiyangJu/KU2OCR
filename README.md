@@ -196,16 +196,16 @@ python end2end/detection/train_base.py \
 ## 🧩 Character Classification
 ### Data Sources
 #### CODH Kuzushiji Dataset
-The [Center for Open Data in the Humanities (CODH)](https://codh.rois.ac.jp/char-shape/) provides pre-cropped character images from Japanese historical books. 
+The [Center for Open Data in the Humanities (CODH)](https://codh.rois.ac.jp/char-shape/) provides pre-cropped character images from historical Japanese books. 
 
 The CODH character-crop dataset used in our classification experiments contains:
 
-- **44 Japanese historical books**;
+- **44 historical Japanese books**;
 - **4,328 Unicode character classes**;
 - **1,086,326 character images**.
 
 #### HI Kuzushiji Dataset
-The [Historiographical Institute, The University of Tokyo](https://lab.hi.u-tokyo.ac.jp/datasets/kuzushiji) provides cropped Kuzushiji character images from Japanese historical documents. 
+The [Historiographical Institute, The University of Tokyo](https://lab.hi.u-tokyo.ac.jp/datasets/kuzushiji) provides cropped Kuzushiji character images from historical Japanese documents. 
 
 - **5,896 Unicode character classes**;
 - **325,261 character images**.
