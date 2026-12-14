@@ -1,4 +1,4 @@
-# KU²OCR: Efficient OCR for Japanese Historical Books
+# KU²OCR: Efficient OCR for Historical Japanese Books
 >[arXiv](https://arxiv.org/abs/)
 >[Project](https://ruiyangju.github.io/KU2OCR/)
 
@@ -78,13 +78,13 @@ pip install -r requirements.txt
 
 ## 🧩 Character Detection
 ### Data Sources
-We used the [CODH Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/), which provides page images and character-level bounding-box annotations for Japanese historical documents. 
+We used the [CODH Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/), which provides page images and character-level bounding-box annotations for historical Japanese documents. 
 
 For the annotation specifications, please refer to the [National Institute of Japanese Literature (NIJL)](https://www.nijl.ac.jp/pages/cijproject/info/dataset.html).
 
 From the source collection of **6,151 document images**, our preprocessing produced a detection dataset comprising:
 
-- **44 Japanese historical books**;
+- **44 historical Japanese books**;
 - **5,409 page images**;
 - **1,086,287 character-level bounding-box annotations**.
 
