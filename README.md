@@ -1,7 +1,7 @@
 # KU²OCR: Efficient OCR for Historical Japanese Books
 > Japanese pronunciation: くくOCR (Kuku OCR)
 
->[arXiv](https://arxiv.org/abs/)
+>[arXiv](https://arxiv.org/abs/) |
 >[Project](https://ruiyangju.github.io/KU2OCR/)
 
 <p align="left">
